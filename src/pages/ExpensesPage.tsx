@@ -117,11 +117,11 @@ const ExpensesPage: React.FC = () => {
     try {
       const data = {
         vendor_name: formData.vendor_name || undefined,
-        description: formData.description || undefined,
+        description: formData.description || formData.vendor_name || formData.category || 'Expense',
         amount: parseFloat(formData.amount),
-        category: formData.category || undefined,
+        category: formData.category || 'Other',
         expense_date: new Date(formData.expense_date).getTime(),
-        payment_method: formData.payment_method || undefined,
+        payment_method: formData.payment_method || 'Cash',
         receipt_number: formData.receipt_number || undefined,
         notes: formData.notes || undefined,
       };
@@ -136,6 +136,7 @@ const ExpensesPage: React.FC = () => {
       loadData();
     } catch (error) {
       console.error('Failed to save expense:', error);
+      alert((error as any)?.response?.data?.detail && typeof (error as any).response.data.detail === 'string' ? (error as any).response.data.detail : 'Could not save expense. Please check the details and try again.');
     }
   };
 

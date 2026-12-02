@@ -95,7 +95,7 @@ const TeachersPage: React.FC = () => {
     try {
       const data = {
         ...formData,
-        salary: formData.salary ? parseFloat(formData.salary) : undefined,
+        salary: formData.salary ? parseFloat(formData.salary) : 0,
       };
 
       if (editingTeacher) {
@@ -108,6 +108,7 @@ const TeachersPage: React.FC = () => {
       loadData();
     } catch (error) {
       console.error('Failed to save teacher:', error);
+      alert((error as any)?.response?.data?.detail && typeof (error as any).response.data.detail === 'string' ? (error as any).response.data.detail : 'Could not save teacher. Please check the details and try again.');
     }
   };
 

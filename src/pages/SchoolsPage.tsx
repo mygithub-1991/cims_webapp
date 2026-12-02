@@ -96,6 +96,7 @@ const SchoolsPage: React.FC = () => {
       loadData();
     } catch (error) {
       console.error('Failed to save school:', error);
+      alert((error as any)?.response?.data?.detail && typeof (error as any).response.data.detail === 'string' ? (error as any).response.data.detail : 'Could not save school. Please check the details and try again.');
     }
   };
 

@@ -107,8 +107,9 @@ const FeesPage: React.FC = () => {
         student_id: parseInt(formData.student_id),
         amount_paid: parseFloat(formData.amount_paid),
         date: new Date(formData.date).getTime(),
-        payment_method: formData.payment_method || undefined,
-        receipt_id: formData.receipt_id || undefined,
+        payment_method: formData.payment_method || 'Cash',
+        // time-based + random: unique even if two people collect fees at once
+        receipt_id: formData.receipt_id || ('RCP-' + new Date().toISOString().slice(2, 19).replace(/[-:T]/g, '').replace(/^(\d{6})/, '$1-') + '-' + Math.floor(100 + Math.random() * 900)),
         remarks: formData.remarks || undefined,
       };
 
@@ -122,6 +123,7 @@ const FeesPage: React.FC = () => {
       loadData();
     } catch (error) {
       console.error('Failed to save fee:', error);
+      alert((error as any)?.response?.data?.detail && typeof (error as any).response.data.detail === 'string' ? (error as any).response.data.detail : 'Could not save fee. Please check the details and try again.');
     }
   };
 

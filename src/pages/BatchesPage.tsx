@@ -102,10 +102,14 @@ const BatchesPage: React.FC = () => {
 
   const handleSubmit = async () => {
     try {
+      if (!formData.teacher_id) {
+        alert('Please select a teacher for this batch');
+        return;
+      }
       const data = {
         name: formData.name,
-        teacher_id: formData.teacher_id ? parseInt(formData.teacher_id) : undefined,
-        time: formData.time || undefined,
+        teacher_id: parseInt(formData.teacher_id),
+        time: formData.time || '',
       };
 
       if (editingBatch) {
@@ -118,6 +122,7 @@ const BatchesPage: React.FC = () => {
       loadData();
     } catch (error) {
       console.error('Failed to save batch:', error);
+      alert((error as any)?.response?.data?.detail && typeof (error as any).response.data.detail === 'string' ? (error as any).response.data.detail : 'Could not save batch. Please check the details and try again.');
     }
   };
 

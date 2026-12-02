@@ -54,6 +54,9 @@ const StudentsPage: React.FC = () => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
+    roll_number: '',
+    payment_mode: 'Installments',
+    installment_type: 'Monthly',
     contact_number: '',
     batch_id: '',
     parent_name: '',
@@ -147,6 +150,9 @@ const StudentsPage: React.FC = () => {
       setFormData({
         name: student.name,
         email: '',
+        roll_number: student.roll_number,
+        payment_mode: student.payment_mode || 'Installments',
+        installment_type: student.installment_type || 'Monthly',
         contact_number: student.contact_number || '',
         batch_id: student.batch_id?.toString() || '',
         parent_name: student.parent_name || '',
@@ -156,9 +162,18 @@ const StudentsPage: React.FC = () => {
       });
     } else {
       setEditingStudent(null);
+      // Suggest the next roll number (P4165 -> P4166) so it is never left blank
+      const nums = students
+        .map((s) => /^([A-Za-z]*)(\d+)$/.exec(s.roll_number))
+        .filter((m): m is RegExpExecArray => !!m);
+      const last = nums.sort((a, b) => parseInt(a[2], 10) - parseInt(b[2], 10)).pop();
+      const nextRoll = last ? `${last[1]}${parseInt(last[2], 10) + 1}` : '';
       setFormData({
         name: '',
         email: '',
+        roll_number: nextRoll,
+        payment_mode: 'Installments',
+        installment_type: 'Monthly',
         contact_number: '',
         batch_id: '',
         parent_name: '',
@@ -177,11 +192,13 @@ const StudentsPage: React.FC = () => {
 
   const handleSubmit = async () => {
     try {
-      const data = {
+      const data: any = {
         ...formData,
         batch_id: formData.batch_id ? parseInt(formData.batch_id) : undefined,
         total_fees: parseFloat(formData.total_fees),
+        installment_type: formData.payment_mode === 'Installments' ? formData.installment_type : undefined,
       };
+      if (editingStudent) delete data.roll_number;   // roll number is not changed from the edit form
 
       if (editingStudent) {
         await studentService.update(editingStudent.id, data);
@@ -193,6 +210,7 @@ const StudentsPage: React.FC = () => {
       loadData();
     } catch (error) {
       console.error('Failed to save student:', error);
+      alert((error as any)?.response?.data?.detail && typeof (error as any).response.data.detail === 'string' ? (error as any).response.data.detail : 'Could not save student. Please check the details and try again.');
     }
   };
 
@@ -323,7 +341,7 @@ const StudentsPage: React.FC = () => {
               <TableCell>Batch</TableCell>
               <TableCell>Phone</TableCell>
               <TableCell>Parent</TableCell>
-              <TableCell>Monthly Fee</TableCell>
+              <TableCell>Total Fees</TableCell>
               <TableCell>Paid</TableCell>
               <TableCell>Pending</TableCell>
               <TableCell>Joining Date</TableCell>
@@ -505,6 +523,41 @@ const StudentsPage: React.FC = () => {
             onChange={(e) => setFormData({ ...formData, parent_contact: e.target.value })}
             margin="normal"
           />
+          <TextField
+            fullWidth
+            label="Roll Number"
+            value={formData.roll_number}
+            onChange={(e) => setFormData({ ...formData, roll_number: e.target.value })}
+            margin="normal"
+            required
+            disabled={!!editingStudent}
+          />
+          <TextField
+            fullWidth
+            select
+            label="Payment Mode"
+            value={formData.payment_mode}
+            onChange={(e) => setFormData({ ...formData, payment_mode: e.target.value })}
+            margin="normal"
+            required
+          >
+            <MenuItem value="Installments">Installments</MenuItem>
+            <MenuItem value="One-time">One-time</MenuItem>
+          </TextField>
+          {formData.payment_mode === 'Installments' && (
+            <TextField
+              fullWidth
+              select
+              label="Installment Type"
+              value={formData.installment_type}
+              onChange={(e) => setFormData({ ...formData, installment_type: e.target.value })}
+              margin="normal"
+            >
+              <MenuItem value="Monthly">Monthly</MenuItem>
+              <MenuItem value="Quarterly">Quarterly</MenuItem>
+              <MenuItem value="Half-yearly">Half-yearly</MenuItem>
+            </TextField>
+          )}
           <TextField
             fullWidth
             label="Total Fees"
