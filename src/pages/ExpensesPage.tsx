@@ -197,6 +197,9 @@ const ExpensesPage: React.FC = () => {
     );
   });
 
+  const activeExpenses = filteredExpenses.filter((expense) => !expense.is_deleted);
+  const totalAmount = activeExpenses.reduce((sum, expense) => sum + (expense.amount || 0), 0);
+
   if (loading) {
     return (
       <MainLayout>
@@ -247,6 +250,15 @@ const ExpensesPage: React.FC = () => {
           size="small"
         />
       </Box>
+
+      <Paper sx={{ mb: 2, p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Typography variant="subtitle1" color="text.secondary">
+          Total expenses{searchQuery ? ' (filtered)' : ''} · {activeExpenses.length} records
+        </Typography>
+        <Typography variant="h5" fontWeight="bold" color="error.main">
+          {formatCurrency(totalAmount)}
+        </Typography>
+      </Paper>
 
       <TableContainer component={Paper}>
         <Table>
