@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider, createTheme, CssBaseline } from '@mui/material';
 import { AuthProvider } from './contexts/AuthContext';
+import { AcademicYearProvider, YearRemount } from './contexts/AcademicYearContext';
 import PrivateRoute from './components/PrivateRoute';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
@@ -40,6 +41,8 @@ function App() {
       <CssBaseline />
       <Router>
         <AuthProvider>
+          <AcademicYearProvider>
+          <YearRemount>
           <Routes>
             {/* Public Routes */}
             <Route path="/login" element={<LoginPage />} />
@@ -141,6 +144,8 @@ function App() {
             {/* 404 */}
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
+          </YearRemount>
+          </AcademicYearProvider>
         </AuthProvider>
       </Router>
     </ThemeProvider>

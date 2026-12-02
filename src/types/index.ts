@@ -50,6 +50,8 @@ export interface Teacher {
 // Student Types
 export interface Student {
   id: number;
+  academic_year?: string;
+  person_key?: string;
   roll_number: string;
   name: string;
   batch_id?: number;
@@ -76,6 +78,7 @@ export interface Student {
 // Batch Types
 export interface Batch {
   id: number;
+  academic_year?: string;
   name: string;
   time?: string;
   teacher_id?: number;
@@ -123,6 +126,7 @@ export interface FeeRecord {
 // Expense Types
 export interface Expense {
   id: number;
+  academic_year?: string;
   category?: string;
   description?: string;
   amount: number;

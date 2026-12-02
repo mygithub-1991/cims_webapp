@@ -13,6 +13,18 @@ export const studentService = {
     return await api.get<Student>(`${API_ENDPOINTS.STUDENTS}/${id}`);
   },
 
+  // Promote a student into another academic year (creates a linked record in that year)
+  promote: async (id: number, data: {
+    to_academic_year: string;
+    batch_id: number;
+    total_fees: number;
+    payment_mode: string;
+    installment_type?: string;
+    roll_number?: string;
+  }): Promise<Student> => {
+    return await api.post<Student>(`${API_ENDPOINTS.STUDENTS}/${id}/promote`, data);
+  },
+
   // Create student
   create: async (data: Partial<Student>): Promise<Student> => {
     return await api.post<Student>(API_ENDPOINTS.STUDENTS, data);

@@ -1,5 +1,6 @@
 import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
 import { API_BASE_URL, TOKEN_KEY } from '../config';
+import { getSelectedYear, isYearScopedList, isYearStampedCreate } from '../academicYear';
 
 // Create axios instance
 const apiClient: AxiosInstance = axios.create({
@@ -15,6 +16,18 @@ apiClient.interceptors.request.use(
     const token = localStorage.getItem(TOKEN_KEY);
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    // Academic year: lists are filtered by the year picked in the header,
+    // and new students/batches/expenses are stamped with it.
+    const year = getSelectedYear();
+    const method = (config.method || 'get').toLowerCase();
+    if (year) {
+      if (method === 'get' && isYearScopedList(config.url)) {
+        config.params = { academic_year: year, ...(config.params || {}) };
+      } else if (method === 'post' && isYearStampedCreate(config.url) && config.data && typeof config.data === 'object') {
+        config.data = { academic_year: year, ...config.data };
+      }
     }
     return config;
   },

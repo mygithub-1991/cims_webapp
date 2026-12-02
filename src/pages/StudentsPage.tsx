@@ -21,15 +21,24 @@ import {
   MenuItem,
   DialogContentText,
 } from '@mui/material';
-import { Add, Edit, Delete, Refresh, Visibility, DeleteForever } from '@mui/icons-material';
+import { Add, Edit, Delete, Refresh, Visibility, DeleteForever, TrendingUp } from '@mui/icons-material';
 import MainLayout from '../components/Layout/MainLayout';
 import { studentService } from '../services/studentService';
 import { batchService } from '../services/batchService';
+import { useAcademicYear } from '../contexts/AcademicYearContext';
 import { Student, Batch } from '../types';
 import { formatDate } from '../utils/dateUtils';
 import { formatCurrency } from '../utils/formatters';
 
 const StudentsPage: React.FC = () => {
+  const { years, selected: selectedYear, setSelected: selectYear } = useAcademicYear();
+  const [promoting, setPromoting] = useState<Student | null>(null);
+  const [promoteForm, setPromoteForm] = useState({
+    to_year: '', batch_id: '', total_fees: '', payment_mode: '', installment_type: '', roll_number: '',
+  });
+  const [targetBatches, setTargetBatches] = useState<Batch[]>([]);
+  const [promoteError, setPromoteError] = useState('');
+  const [promoteBusy, setPromoteBusy] = useState(false);
   const [students, setStudents] = useState<Student[]>([]);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,6 +78,65 @@ const StudentsPage: React.FC = () => {
       console.error('Failed to load students:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadTargetBatches = async (year: string) => {
+    const list = await batchService.getAll({ academic_year: year, limit: 200 } as any);
+    setTargetBatches(list);
+    return list;
+  };
+
+  const handleOpenPromote = async (student: Student) => {
+    const later = years.filter((y) => y.label > selectedYear);
+    const target = (later[0] || years[years.length - 1])?.label || '';
+    setPromoting(student);
+    setPromoteError('');
+    setPromoteForm({
+      to_year: target,
+      batch_id: '',
+      total_fees: String(student.total_fees ?? ''),   // pre-filled from this year; change if different
+      payment_mode: student.payment_mode || '',
+      installment_type: student.installment_type || '',
+      roll_number: student.roll_number,
+    });
+    if (target) await loadTargetBatches(target);
+  };
+
+  const handlePromoteYearChange = async (year: string) => {
+    setPromoteForm((f) => ({ ...f, to_year: year, batch_id: '' }));
+    await loadTargetBatches(year);
+  };
+
+  const handleCopyBatches = async () => {
+    try {
+      await batchService.copyYear(selectedYear, promoteForm.to_year);
+      await loadTargetBatches(promoteForm.to_year);
+    } catch (e: any) {
+      setPromoteError(e?.response?.data?.detail || 'Could not copy batches');
+    }
+  };
+
+  const handleConfirmPromote = async () => {
+    if (!promoting) return;
+    setPromoteBusy(true);
+    setPromoteError('');
+    try {
+      await studentService.promote(promoting.id, {
+        to_academic_year: promoteForm.to_year,
+        batch_id: parseInt(promoteForm.batch_id),
+        total_fees: parseFloat(promoteForm.total_fees),
+        payment_mode: promoteForm.payment_mode,
+        installment_type: promoteForm.installment_type || undefined,
+        roll_number: promoteForm.roll_number || undefined,
+      });
+      const target = promoteForm.to_year;
+      setPromoting(null);
+      selectYear(target);   // jump to the new year to show the promoted student
+    } catch (e: any) {
+      setPromoteError(e?.response?.data?.detail || 'Promotion failed');
+    } finally {
+      setPromoteBusy(false);
     }
   };
 
@@ -279,6 +347,14 @@ const StudentsPage: React.FC = () => {
                   </IconButton>
                   <IconButton
                     size="small"
+                    onClick={() => handleOpenPromote(student)}
+                    title="Promote to another academic year"
+                    color="primary"
+                  >
+                    <TrendingUp />
+                  </IconButton>
+                  <IconButton
+                    size="small"
                     onClick={() => handleOpenDialog(student)}
                     title="Edit"
                   >
@@ -306,6 +382,68 @@ const StudentsPage: React.FC = () => {
           </TableBody>
         </Table>
       </TableContainer>
+
+      {/* Promote to another academic year */}
+      <Dialog open={!!promoting} onClose={() => setPromoting(null)} maxWidth="sm" fullWidth>
+        <DialogTitle>Promote {promoting?.name}</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 2 }}>
+            Creates a new admission in the chosen year for the same student. Details are copied from
+            {' '}{selectedYear}; change anything that is different this year. Fee history of {selectedYear} stays as it is.
+          </DialogContentText>
+          {promoteError && <Typography color="error" sx={{ mb: 1 }}>{promoteError}</Typography>}
+          <TextField
+            select fullWidth margin="dense" label="Promote to academic year"
+            value={promoteForm.to_year}
+            onChange={(e) => handlePromoteYearChange(e.target.value)}
+          >
+            {years.filter((y) => y.label !== selectedYear).map((y) => (
+              <MenuItem key={y.id} value={y.label}>{y.label}</MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            select fullWidth margin="dense" label="Batch"
+            value={promoteForm.batch_id}
+            onChange={(e) => setPromoteForm({ ...promoteForm, batch_id: e.target.value })}
+            helperText={targetBatches.length === 0 ? `No batches in ${promoteForm.to_year} yet` : ''}
+          >
+            {targetBatches.map((b) => (
+              <MenuItem key={b.id} value={b.id.toString()}>{b.name}{b.time ? ` (${b.time})` : ''}</MenuItem>
+            ))}
+          </TextField>
+          {targetBatches.length === 0 && (
+            <Button size="small" onClick={handleCopyBatches} sx={{ mb: 1 }}>
+              Copy batches from {selectedYear}
+            </Button>
+          )}
+          <TextField
+            fullWidth margin="dense" label="Roll number" value={promoteForm.roll_number}
+            onChange={(e) => setPromoteForm({ ...promoteForm, roll_number: e.target.value })}
+          />
+          <TextField
+            fullWidth margin="dense" label="Total fees" type="number" value={promoteForm.total_fees}
+            onChange={(e) => setPromoteForm({ ...promoteForm, total_fees: e.target.value })}
+          />
+          <TextField
+            fullWidth margin="dense" label="Payment mode" value={promoteForm.payment_mode}
+            onChange={(e) => setPromoteForm({ ...promoteForm, payment_mode: e.target.value })}
+          />
+          <TextField
+            fullWidth margin="dense" label="Installment type" value={promoteForm.installment_type}
+            onChange={(e) => setPromoteForm({ ...promoteForm, installment_type: e.target.value })}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setPromoting(null)}>Cancel</Button>
+          <Button
+            variant="contained"
+            onClick={handleConfirmPromote}
+            disabled={promoteBusy || !promoteForm.to_year || !promoteForm.batch_id || !promoteForm.total_fees || !promoteForm.payment_mode}
+          >
+            Promote
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {/* Add/Edit Dialog */}
       <Dialog open={dialogOpen} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
