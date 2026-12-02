@@ -261,7 +261,10 @@ const StudentsPage: React.FC = () => {
     return student.total_fees - student.paid_fees;
   };
 
+  const [batchFilter, setBatchFilter] = useState<string>('');   // '' = all batches
+
   const filteredStudents = students.filter((student) => {
+    if (batchFilter && String(student.batch_id) !== batchFilter) return false;
     const query = searchQuery.toLowerCase();
     return (
       student.name.toLowerCase().includes(query) ||
@@ -311,7 +314,22 @@ const StudentsPage: React.FC = () => {
         </Box>
       </Box>
 
-      <Box sx={{ mb: 2 }}>
+      <Box sx={{ mb: 2, display: 'flex', gap: 2 }}>
+        <TextField
+          select
+          label="Batch"
+          value={batchFilter}
+          onChange={(e) => setBatchFilter(e.target.value)}
+          size="small"
+          sx={{ minWidth: 220 }}
+        >
+          <MenuItem value="">All batches</MenuItem>
+          {batches.map((b) => (
+            <MenuItem key={b.id} value={String(b.id)}>
+              {b.name}
+            </MenuItem>
+          ))}
+        </TextField>
         <TextField
           fullWidth
           placeholder="Search students by name, roll number, contact, or parent name..."
@@ -325,7 +343,7 @@ const StudentsPage: React.FC = () => {
       <ListSummary
         noun="students"
         count={filteredStudents.length}
-        filtered={!!searchQuery}
+        filtered={!!searchQuery || !!batchFilter}
         items={[
           { label: 'Total fees', value: formatCurrency(filteredStudents.reduce((s, x) => s + (x.total_fees || 0), 0)) },
           { label: 'Collected', value: formatCurrency(filteredStudents.reduce((s, x) => s + (x.paid_fees || 0), 0)) },
