@@ -27,6 +27,7 @@ import { studentService } from '../services/studentService';
 import { batchService } from '../services/batchService';
 import { Batch, Student } from '../types';
 import { getStartOfDay } from '../utils/dateUtils';
+import ListSummary from '../components/ListSummary';
 
 const AttendancePage: React.FC = () => {
   const [batches, setBatches] = useState<Batch[]>([]);
@@ -285,6 +286,8 @@ const AttendancePage: React.FC = () => {
         </Box>
       ) : students.length > 0 ? (
         <>
+          <ListSummary noun="students" count={filteredStudents.length} filtered={!!searchQuery} />
+
           <TableContainer component={Paper}>
             <Table>
               <TableHead>

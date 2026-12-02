@@ -25,6 +25,7 @@ import MainLayout from '../components/Layout/MainLayout';
 import { schoolService } from '../services/schoolService';
 import { School } from '../types';
 import { formatDate } from '../utils/dateUtils';
+import ListSummary from '../components/ListSummary';
 
 const SchoolsPage: React.FC = () => {
   const [schools, setSchools] = useState<School[]>([]);
@@ -194,6 +195,8 @@ const SchoolsPage: React.FC = () => {
           size="small"
         />
       </Box>
+
+      <ListSummary noun="schools" count={filteredSchools.length} filtered={!!searchQuery} />
 
       <TableContainer component={Paper}>
         <Table>

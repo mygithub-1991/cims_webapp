@@ -26,6 +26,7 @@ import { teacherService } from '../services/teacherService';
 import { Teacher } from '../types';
 import { formatDate } from '../utils/dateUtils';
 import { formatCurrency } from '../utils/formatters';
+import ListSummary from '../components/ListSummary';
 
 const TeachersPage: React.FC = () => {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
@@ -206,6 +207,13 @@ const TeachersPage: React.FC = () => {
           size="small"
         />
       </Box>
+
+      <ListSummary
+        noun="teachers"
+        count={filteredTeachers.length}
+        filtered={!!searchQuery}
+        items={[{ label: 'Total salary', value: formatCurrency(filteredTeachers.reduce((s, x) => s + (x.salary || 0), 0)) }]}
+      />
 
       <TableContainer component={Paper}>
         <Table>

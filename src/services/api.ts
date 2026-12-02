@@ -1,6 +1,6 @@
 import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
 import { API_BASE_URL, TOKEN_KEY } from '../config';
-import { getSelectedYear, isYearScopedList, isYearStampedCreate } from '../academicYear';
+import { getSelectedYear, isYearScopedList, isYearStampedCreate, isListEndpoint } from '../academicYear';
 
 // Create axios instance
 const apiClient: AxiosInstance = axios.create({
@@ -22,6 +22,13 @@ apiClient.interceptors.request.use(
     // and new students/batches/expenses are stamped with it.
     const year = getSelectedYear();
     const method = (config.method || 'get').toLowerCase();
+
+    // The API returns only 100 rows unless told otherwise, which silently truncated lists and totals
+    // (e.g. 146 fee records). Ask for everything; callers may still pass their own limit.
+    if (method === 'get' && isListEndpoint(config.url)) {
+      config.params = { limit: 5000, ...(config.params || {}) };
+    }
+
     if (year) {
       if (method === 'get' && isYearScopedList(config.url)) {
         config.params = { academic_year: year, ...(config.params || {}) };

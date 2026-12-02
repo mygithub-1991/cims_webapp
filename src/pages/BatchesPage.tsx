@@ -27,6 +27,7 @@ import { batchService } from '../services/batchService';
 import { teacherService } from '../services/teacherService';
 import { Batch, Teacher } from '../types';
 import { formatDate } from '../utils/dateUtils';
+import ListSummary from '../components/ListSummary';
 
 const BatchesPage: React.FC = () => {
   const [batches, setBatches] = useState<Batch[]>([]);
@@ -221,6 +222,8 @@ const BatchesPage: React.FC = () => {
           size="small"
         />
       </Box>
+
+      <ListSummary noun="batches" count={filteredBatches.length} filtered={!!searchQuery} />
 
       <TableContainer component={Paper}>
         <Table>

@@ -24,6 +24,9 @@ import { feeService } from '../services/feeService';
 import { expenseService } from '../services/expenseService';
 import { formatCurrency } from '../utils/formatters';
 import MainLayout from '../components/Layout/MainLayout';
+import ExpenseAnalyzer from '../components/ExpenseAnalyzer';
+import { useAcademicYear } from '../contexts/AcademicYearContext';
+import { Expense } from '../types';
 
 interface Stats {
   totalStudents: number;
@@ -45,6 +48,8 @@ const DashboardPage: React.FC = () => {
     pendingFees: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [expenseList, setExpenseList] = useState<Expense[]>([]);
+  const { selected: academicYear } = useAcademicYear();
 
   useEffect(() => {
     loadDashboardData();
@@ -69,6 +74,7 @@ const DashboardPage: React.FC = () => {
         0
       );
 
+      setExpenseList(expenses);
       setStats({
         totalStudents: students.length,
         totalTeachers: teachers.length,
@@ -218,6 +224,9 @@ const DashboardPage: React.FC = () => {
           />
         </Box>
       </Box>
+
+      {/* Expense Analyzer */}
+      <ExpenseAnalyzer expenses={expenseList} feesCollected={stats.totalRevenue} academicYear={academicYear} />
 
       {/* Quick Actions */}
       <Card>

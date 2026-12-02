@@ -29,6 +29,7 @@ import { useAcademicYear } from '../contexts/AcademicYearContext';
 import { Student, Batch } from '../types';
 import { formatDate } from '../utils/dateUtils';
 import { formatCurrency } from '../utils/formatters';
+import ListSummary from '../components/ListSummary';
 
 const StudentsPage: React.FC = () => {
   const { years, selected: selectedYear, setSelected: selectYear } = useAcademicYear();
@@ -302,6 +303,17 @@ const StudentsPage: React.FC = () => {
           size="small"
         />
       </Box>
+
+      <ListSummary
+        noun="students"
+        count={filteredStudents.length}
+        filtered={!!searchQuery}
+        items={[
+          { label: 'Total fees', value: formatCurrency(filteredStudents.reduce((s, x) => s + (x.total_fees || 0), 0)) },
+          { label: 'Collected', value: formatCurrency(filteredStudents.reduce((s, x) => s + (x.paid_fees || 0), 0)) },
+          { label: 'Pending', value: formatCurrency(filteredStudents.reduce((s, x) => s + Math.max(0, (x.total_fees || 0) - (x.paid_fees || 0)), 0)) },
+        ]}
+      />
 
       <TableContainer component={Paper}>
         <Table>

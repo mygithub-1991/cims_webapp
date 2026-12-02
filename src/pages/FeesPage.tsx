@@ -28,6 +28,7 @@ import { studentService } from '../services/studentService';
 import { FeeRecord, Student } from '../types';
 import { formatDate } from '../utils/dateUtils';
 import { formatCurrency } from '../utils/formatters';
+import ListSummary from '../components/ListSummary';
 
 const FeesPage: React.FC = () => {
   const [fees, setFees] = useState<FeeRecord[]>([]);
@@ -225,6 +226,13 @@ const FeesPage: React.FC = () => {
           size="small"
         />
       </Box>
+
+      <ListSummary
+        noun="fee records"
+        count={filteredFees.length}
+        filtered={!!searchQuery}
+        items={[{ label: 'Total collected', value: formatCurrency(filteredFees.reduce((s, x) => s + (x.amount_paid || 0), 0)) }]}
+      />
 
       <TableContainer component={Paper}>
         <Table>
