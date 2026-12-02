@@ -11,6 +11,8 @@ import {
   Divider,
   Box,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import {
   Dashboard,
@@ -53,13 +55,21 @@ const menuItems: MenuItem[] = [
   { id: 'users', label: 'User Management', icon: <ManageAccounts />, path: '/users', roles: [UserRole.ADMIN] },
 ];
 
-const Sidebar: React.FC = () => {
+interface SidebarProps {
+  mobileOpen: boolean;
+  onClose: () => void;
+}
+
+const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onClose }) => {
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout, hasRole } = useAuth();
 
   const handleNavigation = (path: string) => {
     navigate(path);
+    if (!isDesktop) onClose();
   };
 
   // Filter menu items based on user role
@@ -70,7 +80,10 @@ const Sidebar: React.FC = () => {
 
   return (
     <Drawer
-      variant="permanent"
+      variant={isDesktop ? 'permanent' : 'temporary'}
+      open={isDesktop ? true : mobileOpen}
+      onClose={onClose}
+      ModalProps={{ keepMounted: true }}
       sx={{
         width: drawerWidth,
         flexShrink: 0,

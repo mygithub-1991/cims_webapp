@@ -1,14 +1,13 @@
 import React, { useMemo } from 'react';
-import { Card, CardContent, Typography, Box, Divider } from '@mui/material';
+import { Card, CardContent, Typography, Box, Divider, useTheme } from '@mui/material';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Expense } from '../types';
 import { formatCurrency } from '../utils/formatters';
 import { formatDate } from '../utils/dateUtils';
 
 // One hue for magnitude (validated categorical slot 1); text always uses text tokens, never the series colour.
-const BAR = '#257de0';
-const GRID = '#e6e6e6';
-const AXIS = '#666666';
+const BAR_LIGHT = '#257de0';
+const BAR_DARK = '#338ced';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -23,10 +22,11 @@ interface Props {
 const compact = (n: number) => (n >= 100000 ? `${(n / 100000).toFixed(n % 100000 ? 1 : 0)}L` : n >= 1000 ? `${Math.round(n / 1000)}k` : `${n}`);
 
 const ChartTooltip: React.FC<any> = ({ active, payload, label }) => {
+  const theme = useTheme();
   if (!active || !payload?.length) return null;
   const row = payload[0].payload;
   return (
-    <Box sx={{ bgcolor: 'background.paper', border: '1px solid #ddd', borderRadius: 1, p: 1, boxShadow: 2 }}>
+    <Box sx={{ bgcolor: 'background.paper', border: `1px solid ${theme.palette.divider}`, borderRadius: 1, p: 1, boxShadow: 2 }}>
       <Typography variant="caption" color="text.secondary">{row.fullLabel || label}</Typography>
       <Typography variant="body2" fontWeight="bold">{formatCurrency(row.amount)}</Typography>
       {row.share !== undefined && <Typography variant="caption" color="text.secondary">{row.share}% of total</Typography>}
@@ -35,6 +35,12 @@ const ChartTooltip: React.FC<any> = ({ active, payload, label }) => {
 };
 
 const ExpenseAnalyzer: React.FC<Props> = ({ expenses, feesCollected, academicYear }) => {
+  const theme = useTheme();
+  const BAR = theme.palette.mode === 'dark' ? BAR_DARK : BAR_LIGHT;
+  const GRID = theme.palette.divider;
+  const AXIS = theme.palette.text.secondary;
+  const LABEL = theme.palette.text.primary;
+  const CURSOR = theme.palette.action.hover;
   const data = useMemo(() => {
     const active = expenses.filter((e) => !e.is_deleted);
     const total = active.reduce((s, e) => s + (e.amount || 0), 0);
@@ -125,7 +131,7 @@ const ExpenseAnalyzer: React.FC<Props> = ({ expenses, feesCollected, academicYea
                     <CartesianGrid vertical={false} stroke={GRID} />
                     <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: GRID }} tick={{ fill: AXIS, fontSize: 12 }} />
                     <YAxis tickLine={false} axisLine={false} width={44} tick={{ fill: AXIS, fontSize: 12 }} tickFormatter={compact} />
-                    <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(0,0,0,0.04)' }} />
+                    <Tooltip content={<ChartTooltip />} cursor={{ fill: CURSOR }} />
                     <Bar dataKey="amount" fill={BAR} maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -140,11 +146,11 @@ const ExpenseAnalyzer: React.FC<Props> = ({ expenses, feesCollected, academicYea
                       type="category" dataKey="label" width={96} tickLine={false} axisLine={false}
                       tick={{ fill: AXIS, fontSize: 12 }}
                     />
-                    <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(0,0,0,0.04)' }} />
+                    <Tooltip content={<ChartTooltip />} cursor={{ fill: CURSOR }} />
                     <Bar
                       dataKey="amount" maxBarSize={18} radius={[0, 4, 4, 0]} isAnimationActive={false}
                       label={{
-                        position: 'right', fontSize: 12, fill: '#191919',
+                        position: 'right', fontSize: 12, fill: LABEL,
                         formatter: (v: any) => compact(Number(v)),
                       }}
                     >
