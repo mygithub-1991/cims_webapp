@@ -23,6 +23,7 @@ import {
 } from '@mui/material';
 import { Add, Edit, Delete, Refresh, Visibility, DeleteForever } from '@mui/icons-material';
 import MainLayout from '../components/Layout/MainLayout';
+import ListSummary from '../components/ListSummary';
 import { expenseService } from '../services/expenseService';
 import { Expense } from '../types';
 import { formatDate } from '../utils/dateUtils';
@@ -252,14 +253,12 @@ const ExpensesPage: React.FC = () => {
         />
       </Box>
 
-      <Paper sx={{ mb: 2, p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Typography variant="subtitle1" color="text.secondary">
-          Total expenses{searchQuery ? ' (filtered)' : ''} · {activeExpenses.length} records
-        </Typography>
-        <Typography variant="h5" fontWeight="bold" color="error.main">
-          {formatCurrency(totalAmount)}
-        </Typography>
-      </Paper>
+      <ListSummary
+        noun="expenses"
+        count={activeExpenses.length}
+        filtered={!!searchQuery}
+        items={[{ label: 'Total spent', value: formatCurrency(totalAmount) }]}
+      />
 
       <TableContainer component={Paper}>
         <Table>
