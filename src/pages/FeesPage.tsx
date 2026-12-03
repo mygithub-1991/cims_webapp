@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
+  Autocomplete,
   Box,
   Typography,
   Button,
@@ -298,22 +299,18 @@ const FeesPage: React.FC = () => {
       <Dialog open={dialogOpen} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
         <DialogTitle>{editingFee ? 'Edit Fee Record' : 'Collect Fee'}</DialogTitle>
         <DialogContent>
-          <TextField
-            fullWidth
-            select
-            label="Student"
-            value={formData.student_id}
-            onChange={(e) => setFormData({ ...formData, student_id: e.target.value })}
-            margin="normal"
-            required
-          >
-            <MenuItem value="">Select Student</MenuItem>
-            {students.map((student) => (
-              <MenuItem key={student.id} value={student.id}>
-                {student.name}
-              </MenuItem>
-            ))}
-          </TextField>
+          <Autocomplete
+            options={students}
+            value={students.find((s) => String(s.id) === formData.student_id) || null}
+            onChange={(_, s) => setFormData({ ...formData, student_id: s ? String(s.id) : '' })}
+            getOptionLabel={(s) => `${s.name} (${s.roll_number})`}
+            isOptionEqualToValue={(a, b) => a.id === b.id}
+            filterOptions={(opts, { inputValue }) => {
+              const q = inputValue.trim().toLowerCase();
+              return q ? opts.filter((s) => s.name.toLowerCase().includes(q) || s.roll_number.toLowerCase().includes(q) || (s.contact_number || '').includes(q)) : opts;
+            }}
+            renderInput={(params) => <TextField {...params} label="Student (type to search)" margin="normal" required />}
+          />
           <TextField
             fullWidth
             label="Amount Paid"
