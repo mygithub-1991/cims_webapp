@@ -29,6 +29,10 @@ export const API_ENDPOINTS = {
   // Schools
   SCHOOLS: '/schools',
 
+  // Offers & enquiries
+  OFFERS: '/offers/',
+  ENQUIRIES: '/enquiries/',
+
   // Sync
   SYNC: '/sync/full-sync',
   SYNC_STATUS: '/sync/status',

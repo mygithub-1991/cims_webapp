@@ -28,6 +28,9 @@ import { UserRole } from '../types';
 import MainLayout from '../components/Layout/MainLayout';
 import { studentService } from '../services/studentService';
 import { batchService } from '../services/batchService';
+import { Offer, offerService, offerDiscount, offerLabel } from '../services/offerService';
+import { enquiryService } from '../services/enquiryService';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAcademicYear } from '../contexts/AcademicYearContext';
 import { Student, Batch } from '../types';
 import { formatDate } from '../utils/dateUtils';
@@ -36,6 +39,10 @@ import ListSummary from '../components/ListSummary';
 
 const StudentsPage: React.FC = () => {
   const { years, selected: selectedYear, setSelected: selectYear } = useAcademicYear();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [offers, setOffers] = useState<Offer[]>([]);
+  const [enquiryId, setEnquiryId] = useState<number | null>(null);   // set when admitting from an enquiry
   const [promoting, setPromoting] = useState<Student | null>(null);
   const [promoteForm, setPromoteForm] = useState({
     to_year: '', batch_id: '', total_fees: '', payment_mode: '', installment_type: '', roll_number: '',
@@ -72,9 +79,12 @@ const StudentsPage: React.FC = () => {
     batch_id: '',
     parent_name: '',
     parent_contact: '',
-    total_fees: '',
+    total_fees: '',   // LIST fee: the saved total_fees is this minus the offer discount
+    offer_id: '',
     date_of_joining: new Date().getTime(),
   });
+
+  useEffect(() => { offerService.getAll(true).then(setOffers).catch(() => {}); }, []);
 
   useEffect(() => {
     loadData();
@@ -156,6 +166,17 @@ const StudentsPage: React.FC = () => {
     }
   };
 
+  // Arriving from "Convert to admission" on the Enquiries page: open the Add dialog pre-filled
+  useEffect(() => {
+    const st = (location.state || {}) as { prefill?: any; enquiryId?: number };
+    if (!st.prefill || loading) return;   // wait for the list so the next roll number can be suggested
+    handleOpenDialog();
+    setFormData((f) => ({ ...f, name: st.prefill.name || '', contact_number: st.prefill.contact_number || '', parent_name: st.prefill.parent_name || '', offer_id: st.prefill.offer_id ? String(st.prefill.offer_id) : '' }));
+    setEnquiryId(st.enquiryId || null);
+    navigate(location.pathname, { replace: true, state: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
+
   const handleOpenDialog = (student?: Student) => {
     if (student) {
       setEditingStudent(student);
@@ -169,7 +190,8 @@ const StudentsPage: React.FC = () => {
         batch_id: student.batch_id?.toString() || '',
         parent_name: student.parent_name || '',
         parent_contact: student.parent_contact || '',
-        total_fees: student.total_fees.toString(),
+        total_fees: ((student.total_fees || 0) + (student.discount_amount || 0)).toString(),
+        offer_id: student.offer_id ? String(student.offer_id) : '',
         date_of_joining: student.date_of_joining || new Date().getTime(),
       });
     } else {
@@ -191,6 +213,7 @@ const StudentsPage: React.FC = () => {
         parent_name: '',
         parent_contact: '',
         total_fees: '',
+        offer_id: '',
         date_of_joining: new Date().getTime(),
       });
     }
@@ -204,10 +227,15 @@ const StudentsPage: React.FC = () => {
 
   const handleSubmit = async () => {
     try {
+      const offer = offers.find((o) => String(o.id) === formData.offer_id) || null;
+      const listFee = parseFloat(formData.total_fees);
+      const discount = offerDiscount(listFee, offer);
       const data: any = {
         ...formData,
         batch_id: formData.batch_id ? parseInt(formData.batch_id) : undefined,
-        total_fees: parseFloat(formData.total_fees),
+        total_fees: listFee - discount,   // net fee: revenue, pending and refunds keep working unchanged
+        discount_amount: discount,
+        offer_id: offer ? offer.id : null,
         installment_type: formData.payment_mode === 'Installments' ? formData.installment_type : undefined,
       };
       if (editingStudent) delete data.roll_number;   // roll number is not changed from the edit form
@@ -216,6 +244,7 @@ const StudentsPage: React.FC = () => {
         await studentService.update(editingStudent.id, data);
       } else {
         await studentService.create(data);
+        if (enquiryId) { await enquiryService.update(enquiryId, { status: 'converted' }); setEnquiryId(null); }
       }
 
       handleCloseDialog();
@@ -706,6 +735,22 @@ const StudentsPage: React.FC = () => {
             margin="normal"
             required
           />
+          <TextField
+            select
+            fullWidth
+            label="Offer (optional)"
+            value={formData.offer_id}
+            onChange={(e) => setFormData({ ...formData, offer_id: e.target.value })}
+            margin="normal"
+            helperText={(() => {
+              const o = offers.find((x) => String(x.id) === formData.offer_id);
+              const d = offerDiscount(parseFloat(formData.total_fees), o);
+              return o && d > 0 ? `Discount ${formatCurrency(d)} -> Net fee ${formatCurrency(parseFloat(formData.total_fees) - d)}` : o?.description || ' ';
+            })()}
+          >
+            <MenuItem value="">No offer</MenuItem>
+            {offers.map((o) => <MenuItem key={o.id} value={String(o.id)}>{offerLabel(o)}</MenuItem>)}
+          </TextField>
         </DialogContent>
         <DialogActions>
           <Button onClick={handleCloseDialog}>Cancel</Button>
@@ -745,7 +790,7 @@ const StudentsPage: React.FC = () => {
               <Typography variant="body1" sx={{ mb: 2 }}>{viewingStudent.parent_contact || 'null'}</Typography>
 
               <Typography variant="subtitle2" color="text.secondary">total_fees</Typography>
-              <Typography variant="body1" sx={{ mb: 2 }}>{formatCurrency(viewingStudent.total_fees)}</Typography>
+              <Typography variant="body1" sx={{ mb: 2 }}>{formatCurrency(viewingStudent.total_fees)}{viewingStudent.discount_amount ? ` (after ${formatCurrency(viewingStudent.discount_amount)} discount)` : ''}</Typography>
 
               <Typography variant="subtitle2" color="text.secondary">paid_fees</Typography>
               <Typography variant="body1" sx={{ mb: 2 }}>{formatCurrency(viewingStudent.paid_fees)}</Typography>

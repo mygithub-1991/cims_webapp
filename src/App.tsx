@@ -15,6 +15,8 @@ import ExpensesPage from './pages/ExpensesPage';
 import ReportsPage from './pages/ReportsPage';
 import UsersPage from './pages/UsersPage';
 import SchoolsPage from './pages/SchoolsPage';
+import OffersPage from './pages/OffersPage';
+import EnquiriesPage from './pages/EnquiriesPage';
 import { UserRole } from './types';
 
 function App() {
@@ -115,6 +117,24 @@ function App() {
               element={
                 <PrivateRoute requiredRoles={[UserRole.ADMIN]}>
                   <SchoolsPage />
+                </PrivateRoute>
+              }
+            />
+
+            <Route
+              path="/offers"
+              element={
+                <PrivateRoute requiredRoles={[UserRole.ADMIN]}>
+                  <OffersPage />
+                </PrivateRoute>
+              }
+            />
+
+            <Route
+              path="/enquiries"
+              element={
+                <PrivateRoute>
+                  <EnquiriesPage />
                 </PrivateRoute>
               }
             />
