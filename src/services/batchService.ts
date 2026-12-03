@@ -14,8 +14,8 @@ export const batchService = {
   },
 
   // Copy a year's batches into another year (skips names that already exist there)
-  copyYear: async (from_academic_year: string, to_academic_year: string): Promise<Batch[]> => {
-    return await api.post<Batch[]>(`${API_ENDPOINTS.BATCHES}/copy-year`, { from_academic_year, to_academic_year });
+  copyYear: async (from_academic_year: string, to_academic_year: string, batch_ids?: number[]): Promise<Batch[]> => {
+    return await api.post<Batch[]>(`${API_ENDPOINTS.BATCHES}/copy-year`, { from_academic_year, to_academic_year, batch_ids });
   },
 
   // Create batch

@@ -114,7 +114,7 @@ const StudentsPage: React.FC = () => {
 
   const handleCopyBatches = async () => {
     try {
-      await batchService.copyYear(selectedYear, promoteForm.to_year);
+      await batchService.copyYear(selectedYear, promoteForm.to_year, promoting?.batch_id ? [promoting.batch_id] : undefined);
       await loadTargetBatches(promoteForm.to_year);
     } catch (e: any) {
       setPromoteError(e?.response?.data?.detail || 'Could not copy batches');
@@ -461,7 +461,7 @@ const StudentsPage: React.FC = () => {
           </TextField>
           {targetBatches.length === 0 && (
             <Button size="small" onClick={handleCopyBatches} sx={{ mb: 1 }}>
-              Copy batches from {selectedYear}
+              Create this student's batch in {promoteForm.to_year}
             </Button>
           )}
           <TextField
