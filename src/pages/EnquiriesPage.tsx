@@ -28,6 +28,7 @@ const EnquiriesPage: React.FC = () => {
   const [q, setQ] = useState('');
   const [due, setDue] = useState(false);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);   // stops a double click creating two records
   const [form, setForm] = useState(EMPTY);
   const [editing, setEditing] = useState<Enquiry | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -57,7 +58,9 @@ const EnquiriesPage: React.FC = () => {
   };
 
   const save = async () => {
+    if (saving) return;
     if (!form.child_name.trim() || !form.contact_number.trim()) { setError('Child name and phone are required'); return; }
+    setSaving(true);
     try {
       // duplicate phone is a warning, never a block
       const dup = await enquiryService.check(form.contact_number.trim());
@@ -70,6 +73,7 @@ const EnquiriesPage: React.FC = () => {
       setFormOpen(false);
       load();
     } catch (e: any) { setError(typeof e?.response?.data?.detail === 'string' ? e.response.data.detail : 'Could not save'); }
+    finally { setSaving(false); }
   };
 
   const saveFollow = async () => {
@@ -160,7 +164,7 @@ const EnquiriesPage: React.FC = () => {
           {!editing && <TextField fullWidth margin="dense" multiline minRows={2} label="Notes" value={form.notes} onChange={set('notes')} />}
           {editing?.notes && <Typography variant="body2" sx={{ whiteSpace: 'pre-line', mt: 2 }} color="text.secondary">{editing.notes}</Typography>}
         </DialogContent>
-        <DialogActions><Button onClick={() => setFormOpen(false)}>Cancel</Button><Button variant="contained" onClick={save}>Save</Button></DialogActions>
+        <DialogActions><Button onClick={() => setFormOpen(false)}>Cancel</Button><Button variant="contained" disabled={saving} onClick={save}>Save</Button></DialogActions>
       </Dialog>
 
       <Dialog open={!!follow} onClose={() => setFollow(null)} maxWidth="xs" fullWidth>

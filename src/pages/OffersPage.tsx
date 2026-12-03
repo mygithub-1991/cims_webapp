@@ -16,6 +16,7 @@ const OffersPage: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);   // stops a double click creating two records
 
   const load = async () => setOffers(await offerService.getAll());
   useEffect(() => { load().catch(() => setError('Could not load offers')); }, []);
@@ -28,11 +29,13 @@ const OffersPage: React.FC = () => {
   };
 
   const save = async () => {
+    if (saving) return;
     const value = form.offer_type === 'perk' ? 0 : parseFloat(form.value);
     if (!form.name.trim() || isNaN(value) || value < 0 || (form.offer_type === 'percent' && value > 100)) {
       setError('Enter a name and a valid value (percent must be 0-100)');
       return;
     }
+    setSaving(true);
     try {
       const data = { name: form.name.trim(), offer_type: form.offer_type, value, description: form.description, is_active: form.is_active };
       if (editing) await offerService.update(editing.id, data); else await offerService.create(data);
@@ -40,6 +43,8 @@ const OffersPage: React.FC = () => {
       load();
     } catch (e: any) {
       setError(typeof e?.response?.data?.detail === 'string' ? e.response.data.detail : 'Could not save offer');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -96,7 +101,7 @@ const OffersPage: React.FC = () => {
           <TextField fullWidth margin="dense" label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           <FormControlLabel control={<Switch checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} />} label="Active" />
         </DialogContent>
-        <DialogActions><Button onClick={() => setOpen(false)}>Cancel</Button><Button variant="contained" onClick={save}>Save</Button></DialogActions>
+        <DialogActions><Button onClick={() => setOpen(false)}>Cancel</Button><Button variant="contained" disabled={saving} onClick={save}>Save</Button></DialogActions>
       </Dialog>
     </MainLayout>
   );
