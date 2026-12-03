@@ -37,6 +37,9 @@ interface Stats {
   pendingFees: number;
 }
 
+// the API caps lists at 100 rows by default, which silently under-counted totals
+const ALL = 5000;
+
 const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const [stats, setStats] = useState<Stats>({
@@ -53,18 +56,19 @@ const DashboardPage: React.FC = () => {
 
   useEffect(() => {
     loadDashboardData();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [academicYear]);
 
   const loadDashboardData = async () => {
     try {
       setLoading(true);
 
       const [students, teachers, batches, fees, expenses] = await Promise.all([
-        studentService.getAll(),
-        teacherService.getAll(),
-        batchService.getAll(),
-        feeService.getAll(),
-        expenseService.getAll(),
+        studentService.getAll({ limit: ALL } as any),
+        teacherService.getAll({ limit: ALL } as any),
+        batchService.getAll({ limit: ALL } as any),
+        feeService.getAll({ limit: ALL }),
+        expenseService.getAll({ limit: ALL } as any),
       ]);
 
       const totalRevenue = fees.reduce((sum, fee) => sum + fee.amount_paid, 0);
