@@ -4,8 +4,19 @@ import { Student, PaginationParams } from '../types';
 
 export const studentService = {
   // Get all students
-  getAll: async (params?: PaginationParams & { batch_id?: number }): Promise<Student[]> => {
+  getAll: async (params?: PaginationParams & { batch_id?: number; include_cancelled?: boolean }): Promise<Student[]> => {
     return await api.get<Student[]>(API_ENDPOINTS.STUDENTS, { params });
+  },
+
+  // Cancel an admission (fees are kept; refund is an optional approved exception)
+  cancelAdmission: async (id: number, data: {
+    reason: string; refund_amount?: number; refund_mode?: string; refund_reason?: string; reference?: string;
+  }): Promise<Student> => {
+    return await api.post<Student>(`${API_ENDPOINTS.STUDENTS}/${id}/cancel`, data);
+  },
+
+  reinstate: async (id: number): Promise<Student> => {
+    return await api.post<Student>(`${API_ENDPOINTS.STUDENTS}/${id}/reinstate`, {});
   },
 
   // Get student by ID

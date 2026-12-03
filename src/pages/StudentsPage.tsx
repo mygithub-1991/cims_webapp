@@ -21,7 +21,10 @@ import {
   MenuItem,
   DialogContentText,
 } from '@mui/material';
-import { Add, Edit, Delete, Refresh, Visibility, DeleteForever, TrendingUp } from '@mui/icons-material';
+import { FormControlLabel, Switch } from '@mui/material';
+import { Add, Edit, Delete, Refresh, Visibility, DeleteForever, TrendingUp, Block, Undo } from '@mui/icons-material';
+import { useAuth } from '../contexts/AuthContext';
+import { UserRole } from '../types';
 import MainLayout from '../components/Layout/MainLayout';
 import { studentService } from '../services/studentService';
 import { batchService } from '../services/batchService';
@@ -50,6 +53,12 @@ const StudentsPage: React.FC = () => {
   const [viewingStudent, setViewingStudent] = useState<Student | null>(null);
   const [deletingStudent, setDeletingStudent] = useState<Student | null>(null);
   const [deleteType, setDeleteType] = useState<'soft' | 'hard'>('soft');
+  const { hasRole } = useAuth();
+  const isAdmin = hasRole([UserRole.ADMIN]);
+  const [showCancelled, setShowCancelled] = useState(false);
+  const [cancelling, setCancelling] = useState<Student | null>(null);
+  const [cancelForm, setCancelForm] = useState({ reason: '', refund: '', mode: 'Cash', refundReason: '', reference: '' });
+  const [cancelError, setCancelError] = useState('');
   const [deleteReason, setDeleteReason] = useState('');
   const [deleteError, setDeleteError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -69,13 +78,14 @@ const StudentsPage: React.FC = () => {
 
   useEffect(() => {
     loadData();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showCancelled]);
 
   const loadData = async () => {
     try {
       setLoading(true);
       const [studentsData, batchesData] = await Promise.all([
-        studentService.getAll(),
+        studentService.getAll({ include_cancelled: showCancelled, limit: 5000 } as any),
         batchService.getAll(),
       ]);
       setStudents(studentsData);
@@ -226,6 +236,40 @@ const StudentsPage: React.FC = () => {
     setViewingStudent(null);
   };
 
+  const handleOpenCancel = (student: Student) => {
+    setCancelling(student);
+    setCancelForm({ reason: '', refund: '', mode: 'Cash', refundReason: '', reference: '' });
+    setCancelError('');
+  };
+
+  const handleConfirmCancel = async () => {
+    if (!cancelling) return;
+    const refund = parseFloat(cancelForm.refund) || 0;
+    try {
+      await studentService.cancelAdmission(cancelling.id, {
+        reason: cancelForm.reason.trim(),
+        refund_amount: refund,
+        refund_mode: refund > 0 ? cancelForm.mode : undefined,
+        refund_reason: refund > 0 ? cancelForm.refundReason.trim() : undefined,
+        reference: refund > 0 ? cancelForm.reference.trim() || undefined : undefined,
+      });
+      setCancelling(null);
+      loadData();
+    } catch (e: any) {
+      setCancelError(e?.response?.data?.detail || 'Could not cancel the admission');
+    }
+  };
+
+  const handleReinstate = async (student: Student) => {
+    if (!window.confirm(`Reinstate ${student.name}? A refund already given stays on record.`)) return;
+    try {
+      await studentService.reinstate(student.id);
+      loadData();
+    } catch (e: any) {
+      window.alert(e?.response?.data?.detail || 'Could not reinstate');
+    }
+  };
+
   const handleOpenDeleteDialog = (student: Student, type: 'soft' | 'hard') => {
     setDeletingStudent(student);
     setDeleteType(type);
@@ -263,7 +307,7 @@ const StudentsPage: React.FC = () => {
   };
 
   const getPendingFees = (student: Student) => {
-    return student.total_fees - student.paid_fees;
+    return student.cancelled_at ? 0 : student.total_fees - student.paid_fees;  // cancelled: balance written off
   };
 
   const [batchFilter, setBatchFilter] = useState<string>('');   // '' = all batches
@@ -345,6 +389,13 @@ const StudentsPage: React.FC = () => {
         />
       </Box>
 
+      {isAdmin && (
+        <FormControlLabel
+          control={<Switch checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} />}
+          label="Show cancelled admissions"
+        />
+      )}
+
       <ListSummary
         noun="students"
         count={filteredStudents.length}
@@ -352,7 +403,7 @@ const StudentsPage: React.FC = () => {
         items={[
           { label: 'Total fees', value: formatCurrency(filteredStudents.reduce((s, x) => s + (x.total_fees || 0), 0)) },
           { label: 'Collected', value: formatCurrency(filteredStudents.reduce((s, x) => s + (x.paid_fees || 0), 0)) },
-          { label: 'Pending', value: formatCurrency(filteredStudents.reduce((s, x) => s + Math.max(0, (x.total_fees || 0) - (x.paid_fees || 0)), 0)) },
+          { label: 'Pending', value: formatCurrency(filteredStudents.reduce((s, x) => s + Math.max(0, getPendingFees(x)), 0)) },
         ]}
       />
 
@@ -374,7 +425,12 @@ const StudentsPage: React.FC = () => {
           <TableBody>
             {filteredStudents.map((student) => (
               <TableRow key={student.id}>
-                <TableCell>{student.name}</TableCell>
+                <TableCell>
+                  {student.name}
+                  {student.cancelled_at && (
+                    <Chip label="Cancelled" size="small" color="default" sx={{ ml: 1 }} title={student.cancel_reason} />
+                  )}
+                </TableCell>
                 <TableCell>
                   <Chip label={getBatchName(student.batch_id)} size="small" />
                 </TableCell>
@@ -398,8 +454,19 @@ const StudentsPage: React.FC = () => {
                   >
                     <Visibility />
                   </IconButton>
+                  {isAdmin && student.cancelled_at && (
+                    <IconButton size="small" onClick={() => handleReinstate(student)} title="Reinstate admission">
+                      <Undo />
+                    </IconButton>
+                  )}
+                  {isAdmin && !student.cancelled_at && (
+                    <IconButton size="small" onClick={() => handleOpenCancel(student)} title="Cancel admission" color="warning">
+                      <Block />
+                    </IconButton>
+                  )}
                   <IconButton
                     size="small"
+                    disabled={!!student.cancelled_at}
                     onClick={() => handleOpenPromote(student)}
                     title="Promote to another academic year"
                     color="primary"
@@ -435,6 +502,55 @@ const StudentsPage: React.FC = () => {
           </TableBody>
         </Table>
       </TableContainer>
+
+      {/* Cancel admission: fees are non-refundable; a refund is an approved exception */}
+      <Dialog open={!!cancelling} onClose={() => setCancelling(null)} maxWidth="sm" fullWidth>
+        <DialogTitle>Cancel admission of {cancelling?.name}</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 1 }}>
+            Paid so far: <strong>{formatCurrency(cancelling?.paid_fees || 0)}</strong>. Fees already paid are kept (non-refundable)
+            and the unpaid balance is written off. Enter a refund only for an approved exception.
+          </DialogContentText>
+          {cancelError && <Typography color="error" sx={{ mb: 1 }}>{cancelError}</Typography>}
+          <TextField
+            autoFocus fullWidth required margin="dense" multiline minRows={2} label="Reason for cancelling"
+            value={cancelForm.reason} inputProps={{ maxLength: 500 }}
+            onChange={(e) => setCancelForm({ ...cancelForm, reason: e.target.value })}
+          />
+          <TextField
+            fullWidth margin="dense" type="number" label="Refund amount (0 = no refund)" value={cancelForm.refund}
+            inputProps={{ min: 0, max: cancelling?.paid_fees || 0 }}
+            onChange={(e) => setCancelForm({ ...cancelForm, refund: e.target.value })}
+          />
+          {(parseFloat(cancelForm.refund) || 0) > 0 && (
+            <>
+              <TextField
+                select fullWidth margin="dense" label="Refund mode" value={cancelForm.mode}
+                onChange={(e) => setCancelForm({ ...cancelForm, mode: e.target.value })}
+              >
+                {['Cash', 'UPI', 'Cheque', 'Bank Transfer'].map((m) => <MenuItem key={m} value={m}>{m}</MenuItem>)}
+              </TextField>
+              <TextField
+                fullWidth required margin="dense" label="Why is a refund being given?" value={cancelForm.refundReason}
+                onChange={(e) => setCancelForm({ ...cancelForm, refundReason: e.target.value })}
+              />
+              <TextField
+                fullWidth margin="dense" label="Reference (UPI / cheque no.)" value={cancelForm.reference}
+                onChange={(e) => setCancelForm({ ...cancelForm, reference: e.target.value })}
+              />
+            </>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setCancelling(null)}>Back</Button>
+          <Button
+            variant="contained" color="warning" onClick={handleConfirmCancel}
+            disabled={!cancelForm.reason.trim() || ((parseFloat(cancelForm.refund) || 0) > 0 && !cancelForm.refundReason.trim())}
+          >
+            Cancel admission
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {/* Promote to another academic year */}
       <Dialog open={!!promoting} onClose={() => setPromoting(null)} maxWidth="sm" fullWidth>
