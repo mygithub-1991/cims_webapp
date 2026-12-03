@@ -50,6 +50,8 @@ const StudentsPage: React.FC = () => {
   const [viewingStudent, setViewingStudent] = useState<Student | null>(null);
   const [deletingStudent, setDeletingStudent] = useState<Student | null>(null);
   const [deleteType, setDeleteType] = useState<'soft' | 'hard'>('soft');
+  const [deleteReason, setDeleteReason] = useState('');
+  const [deleteError, setDeleteError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [formData, setFormData] = useState({
     name: '',
@@ -227,6 +229,8 @@ const StudentsPage: React.FC = () => {
   const handleOpenDeleteDialog = (student: Student, type: 'soft' | 'hard') => {
     setDeletingStudent(student);
     setDeleteType(type);
+    setDeleteReason('');
+    setDeleteError('');
     setDeleteDialogOpen(true);
   };
 
@@ -236,18 +240,19 @@ const StudentsPage: React.FC = () => {
   };
 
   const handleConfirmDelete = async () => {
-    if (!deletingStudent) return;
+    if (!deletingStudent || !deleteReason.trim()) return;
 
     try {
       if (deleteType === 'soft') {
-        await studentService.softDelete(deletingStudent.id);
+        await studentService.softDelete(deletingStudent.id, deleteReason.trim());
       } else {
-        await studentService.hardDelete(deletingStudent.id);
+        await studentService.hardDelete(deletingStudent.id, deleteReason.trim());
       }
       handleCloseDeleteDialog();
       loadData();
-    } catch (error) {
-      console.error('Failed to delete student:', error);
+    } catch (error: any) {
+      // e.g. 409 "student has fee records" - keep the dialog open and say why
+      setDeleteError(error?.response?.data?.detail || 'Failed to delete student');
     }
   };
 
@@ -710,11 +715,19 @@ const StudentsPage: React.FC = () => {
               </>
             )}
           </DialogContentText>
+          <TextField
+            autoFocus fullWidth margin="dense" required multiline minRows={2}
+            label="Reason for deleting" value={deleteReason}
+            onChange={(e) => setDeleteReason(e.target.value)}
+            inputProps={{ maxLength: 500 }}
+          />
+          {deleteError && <Typography color="error" sx={{ mt: 1 }}>{deleteError}</Typography>}
         </DialogContent>
         <DialogActions>
           <Button onClick={handleCloseDeleteDialog}>Cancel</Button>
           <Button
             onClick={handleConfirmDelete}
+            disabled={!deleteReason.trim()}
             color={deleteType === 'soft' ? 'warning' : 'error'}
             variant="contained"
           >

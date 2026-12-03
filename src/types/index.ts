@@ -71,6 +71,7 @@ export interface Student {
   created_at: number;
   updated_at: number;
   deleted_at?: number;
+  delete_reason?: string;
   last_synced_at?: number;
   sync_status?: string;
 }

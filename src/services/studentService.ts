@@ -36,13 +36,13 @@ export const studentService = {
   },
 
   // Soft delete student
-  softDelete: async (id: number): Promise<{ message: string }> => {
-    return await api.delete<{ message: string }>(`${API_ENDPOINTS.STUDENTS}/${id}?soft=true`);
+  softDelete: async (id: number, reason: string): Promise<{ message: string }> => {
+    return await api.delete<{ message: string }>(`${API_ENDPOINTS.STUDENTS}/${id}?soft=true&reason=${encodeURIComponent(reason)}`);
   },
 
   // Hard delete student (permanent)
-  hardDelete: async (id: number): Promise<{ message: string }> => {
-    return await api.delete<{ message: string }>(`${API_ENDPOINTS.STUDENTS}/${id}?soft=false`);
+  hardDelete: async (id: number, reason: string): Promise<{ message: string }> => {
+    return await api.delete<{ message: string }>(`${API_ENDPOINTS.STUDENTS}/${id}?soft=false&reason=${encodeURIComponent(reason)}`);
   },
 
   // Legacy method (defaults to soft delete)
