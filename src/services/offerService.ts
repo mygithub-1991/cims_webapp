@@ -20,9 +20,11 @@ export const offerDiscount = (listFee: number, offer?: Offer | null): number => 
 export const offerLabel = (o: Offer) =>
   o.offer_type === 'percent' ? `${o.name} (${o.value}% off)` : o.offer_type === 'flat' ? `${o.name} (₹${o.value} off)` : o.name;
 
+const BASE = API_ENDPOINTS.OFFERS.replace(/\/$/, '');   // config ends with '/', so ids must not add a second one
+
 export const offerService = {
   getAll: (activeOnly = false) => api.get<Offer[]>(API_ENDPOINTS.OFFERS, { params: { active_only: activeOnly } }),
   create: (d: Partial<Offer>) => api.post<Offer>(API_ENDPOINTS.OFFERS, d),
-  update: (id: number, d: Partial<Offer>) => api.put<Offer>(`${API_ENDPOINTS.OFFERS}/${id}`, d),
-  delete: (id: number) => api.delete<{ message: string }>(`${API_ENDPOINTS.OFFERS}/${id}`),
+  update: (id: number, d: Partial<Offer>) => api.put<Offer>(`${BASE}/${id}`, d),
+  delete: (id: number) => api.delete<{ message: string }>(`${BASE}/${id}`),
 };

@@ -23,13 +23,14 @@ export interface Enquiry {
 }
 
 const E = API_ENDPOINTS.ENQUIRIES;
+const B = E.replace(/\/$/, '');   // config ends with '/', so ids and sub-paths must not add a second one
 
 export const enquiryService = {
   // academic_year is passed explicitly: the api interceptor only auto-adds it for students/batches/fees/etc.
   getAll: (params: { academic_year?: string; status?: string; q?: string; due?: boolean }) => api.get<Enquiry[]>(E, { params }),
-  check: (phone: string) => api.get<{ enquiries: number; students: number }>(`${E}/check`, { params: { phone } }),
+  check: (phone: string) => api.get<{ enquiries: number; students: number }>(`${B}/check`, { params: { phone } }),
   create: (d: Partial<Enquiry>) => api.post<Enquiry>(E, d),
-  update: (id: number, d: Partial<Enquiry>) => api.put<Enquiry>(`${E}/${id}`, d),
-  followUp: (id: number, d: { note: string; next_followup?: number; status?: EnquiryStatus }) => api.post<Enquiry>(`${E}/${id}/followup`, d),
-  delete: (id: number) => api.delete<{ message: string }>(`${E}/${id}`),
+  update: (id: number, d: Partial<Enquiry>) => api.put<Enquiry>(`${B}/${id}`, d),
+  followUp: (id: number, d: { note: string; next_followup?: number; status?: EnquiryStatus }) => api.post<Enquiry>(`${B}/${id}/followup`, d),
+  delete: (id: number) => api.delete<{ message: string }>(`${B}/${id}`),
 };
