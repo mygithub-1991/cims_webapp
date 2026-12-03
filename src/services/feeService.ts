@@ -30,18 +30,18 @@ export const feeService = {
   },
 
   // Soft delete fee record
-  softDelete: async (id: number): Promise<{ message: string }> => {
-    return await api.delete<{ message: string }>(`${API_ENDPOINTS.FEES}/${id}?soft=true`);
+  softDelete: async (id: number, reason: string): Promise<{ message: string }> => {
+    return await api.delete<{ message: string }>(`${API_ENDPOINTS.FEES}/${id}?soft=true&reason=${encodeURIComponent(reason)}`);
   },
 
   // Hard delete fee record (permanent)
-  hardDelete: async (id: number): Promise<{ message: string }> => {
-    return await api.delete<{ message: string }>(`${API_ENDPOINTS.FEES}/${id}?soft=false`);
+  hardDelete: async (id: number, reason: string): Promise<{ message: string }> => {
+    return await api.delete<{ message: string }>(`${API_ENDPOINTS.FEES}/${id}?soft=false&reason=${encodeURIComponent(reason)}`);
   },
 
   // Legacy method (defaults to soft delete)
-  delete: async (id: number): Promise<{ message: string }> => {
-    return await api.delete<{ message: string }>(`${API_ENDPOINTS.FEES}/${id}`);
+  delete: async (id: number, reason: string): Promise<{ message: string }> => {
+    return await api.delete<{ message: string }>(`${API_ENDPOINTS.FEES}/${id}?reason=${encodeURIComponent(reason)}`);
   },
 
   // Get pending fees summary

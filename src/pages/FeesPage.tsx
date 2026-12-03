@@ -41,6 +41,8 @@ const FeesPage: React.FC = () => {
   const [viewingFee, setViewingFee] = useState<FeeRecord | null>(null);
   const [deletingFee, setDeletingFee] = useState<FeeRecord | null>(null);
   const [deleteType, setDeleteType] = useState<'soft' | 'hard'>('soft');
+  const [voidReason, setVoidReason] = useState('');
+  const [voidError, setVoidError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [formData, setFormData] = useState({
     student_id: '',
@@ -144,23 +146,25 @@ const FeesPage: React.FC = () => {
   };
 
   const handleCloseDeleteDialog = () => {
+    setVoidReason('');
+    setVoidError('');
     setDeleteDialogOpen(false);
     setDeletingFee(null);
   };
 
   const handleConfirmDelete = async () => {
-    if (!deletingFee) return;
+    if (!deletingFee || !voidReason.trim()) return;
 
     try {
       if (deleteType === 'soft') {
-        await feeService.softDelete(deletingFee.id);
+        await feeService.softDelete(deletingFee.id, voidReason.trim());
       } else {
-        await feeService.hardDelete(deletingFee.id);
+        await feeService.hardDelete(deletingFee.id, voidReason.trim());
       }
       handleCloseDeleteDialog();
       loadData();
-    } catch (error) {
-      console.error('Failed to delete fee:', error);
+    } catch (error: any) {
+      setVoidError(error?.response?.data?.detail || 'Failed to void the payment');
     }
   };
 
@@ -456,11 +460,18 @@ const FeesPage: React.FC = () => {
               </>
             )}
           </DialogContentText>
+          <TextField
+            autoFocus fullWidth margin="dense" required multiline minRows={2}
+            label="Reason for voiding this payment" value={voidReason}
+            onChange={(e) => setVoidReason(e.target.value)} inputProps={{ maxLength: 500 }}
+          />
+          {voidError && <Typography color="error" sx={{ mt: 1 }}>{voidError}</Typography>}
         </DialogContent>
         <DialogActions>
           <Button onClick={handleCloseDeleteDialog}>Cancel</Button>
           <Button
             onClick={handleConfirmDelete}
+            disabled={!voidReason.trim()}
             color={deleteType === 'soft' ? 'warning' : 'error'}
             variant="contained"
           >

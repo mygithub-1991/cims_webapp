@@ -43,6 +43,7 @@ export interface Teacher {
   created_at: number;
   updated_at: number;
   deleted_at?: number;
+  void_reason?: string;
   last_synced_at?: number;
   sync_status?: string;
 }
