@@ -4,7 +4,7 @@ import {
   Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem, FormControlLabel, Switch, Alert, CircularProgress,
   Autocomplete,
 } from '@mui/material';
-import { Add, Edit, Delete, Refresh, VpnKey, ChildCare } from '@mui/icons-material';
+import { Add, Edit, Delete, Refresh, VpnKey, ChildCare, Campaign } from '@mui/icons-material';
 import MainLayout from '../components/Layout/MainLayout';
 import ListSummary from '../components/ListSummary';
 import { api } from '../services/api';
@@ -94,6 +94,14 @@ const UsersPage: React.FC = () => {
     } catch (e: any) { setError(err(e, 'Could not load children')); }
   };
 
+  const [notice, setNotice] = useState('');
+  const [ann, setAnn] = useState<{ title: string; message: string } | null>(null);
+  const publish = async () => {
+    if (!ann) return;
+    try { await api.post('/parent/announcements', ann); setAnn(null); setNotice('Published - parents see it in their portal and app'); }
+    catch (e: any) { setError(err(e, 'Could not publish')); }
+  };
+
   const saveLink = async () => {
     if (!link) return;
     try { await api.put(`/parent/links/${link.u.id}`, { student_ids: link.value.map((v) => v.student_id) }); setLink(null); }
@@ -108,6 +116,7 @@ const UsersPage: React.FC = () => {
           <Typography variant="body2" color="text.secondary">Staff and parent logins, and what each role can do</Typography>
         </Box>
         <Box>
+          <Button variant="outlined" startIcon={<Campaign />} onClick={() => { setError(''); setAnn({ title: '', message: '' }); }} sx={{ mr: 2 }}>Announce to parents</Button>
           <Button variant="outlined" startIcon={<Refresh />} onClick={load} sx={{ mr: 2 }}>Refresh</Button>
           <Button variant="contained" startIcon={<Add />} onClick={() => openForm()}>Add User</Button>
         </Box>
@@ -116,7 +125,8 @@ const UsersPage: React.FC = () => {
         <TextField fullWidth size="small" variant="outlined" placeholder="Search by name, username or email..." value={q} onChange={(e) => setQ(e.target.value)} />
       </Box>
       <ListSummary noun="users" count={shown.length} filtered={!!q} items={[{ label: 'Active', value: users.filter((u) => u.is_active).length }]} />
-      {error && !formOpen && !pw && !link && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
+      {error && !formOpen && !pw && !link && !ann && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
       {loading ? <Box sx={{ textAlign: 'center', mt: 4 }}><CircularProgress /></Box> : (
         <TableContainer component={Paper}>
@@ -163,6 +173,16 @@ const UsersPage: React.FC = () => {
           {form.role === 'parent' && !editing && <Alert severity="info" sx={{ mt: 1 }}>After saving, use the child icon on the row to link this parent to their children.</Alert>}
         </DialogContent>
         <DialogActions><Button onClick={() => setFormOpen(false)}>Cancel</Button><Button variant="contained" disabled={saving} onClick={save}>Save</Button></DialogActions>
+      </Dialog>
+
+      <Dialog open={!!ann} onClose={() => setAnn(null)} maxWidth="sm" fullWidth>
+        <DialogTitle>Announce to all parents</DialogTitle>
+        <DialogContent>
+          {error && <Alert severity="error" sx={{ mb: 1 }}>{error}</Alert>}
+          <TextField fullWidth required autoFocus margin="normal" label="Title" value={ann?.title || ''} onChange={(e) => ann && setAnn({ ...ann, title: e.target.value })} />
+          <TextField fullWidth required multiline minRows={3} margin="normal" label="Message" value={ann?.message || ''} onChange={(e) => ann && setAnn({ ...ann, message: e.target.value })} />
+        </DialogContent>
+        <DialogActions><Button onClick={() => setAnn(null)}>Cancel</Button><Button variant="contained" disabled={!ann?.title.trim() || !ann?.message.trim()} onClick={publish}>Publish</Button></DialogActions>
       </Dialog>
 
       <Dialog open={!!pw} onClose={() => setPw(null)} maxWidth="xs" fullWidth>

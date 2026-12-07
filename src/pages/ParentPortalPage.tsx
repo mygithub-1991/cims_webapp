@@ -10,6 +10,7 @@ import { formatDate } from '../utils/dateUtils';
 
 interface Payment { receipt_id: string; amount: number; method: string; date: number; }
 interface YearFees { academic_year: string; total_fees: number; paid_fees: number; pending: number; payments: Payment[]; }
+interface Notice { id: number; title: string; message: string; created_at: number; }
 interface Child {
   name: string; roll_number: string; batch?: string;
   attendance_30d: { present: number; total: number };
@@ -21,10 +22,17 @@ const ParentPortalPage: React.FC = () => {
   const [children, setChildren] = useState<Child[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [notices, setNotices] = useState<Notice[]>([]);
+  const [seen, setSeen] = useState(0);   // in-app notification: ids above this are NEW (swap for push once Firebase is set up)
 
   const load = useCallback(async () => {
     setLoading(true);
-    try { setError(''); setChildren(await api.get<Child[]>('/parent/children')); }
+    try {
+      setError(''); setChildren(await api.get<Child[]>('/parent/children'));
+      const list = (await api.get<Notice[]>('/parent/announcements').catch(() => [] as Notice[])).slice(0, 5);
+      setNotices(list); setSeen(Number(localStorage.getItem('seen_announcement') || 0));
+      if (list.length) localStorage.setItem('seen_announcement', String(Math.max(...list.map((n) => n.id))));
+    }
     catch { setError('Could not load your children'); }
     finally { setLoading(false); }
   }, []);
@@ -42,6 +50,19 @@ const ParentPortalPage: React.FC = () => {
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {loading ? <Box sx={{ textAlign: 'center', mt: 4 }}><CircularProgress /></Box> : (
         <>
+          <Card sx={{ mb: 3 }}>
+            <CardContent>
+              <Typography variant="h6" gutterBottom>Announcements</Typography>
+              {notices.length === 0 && <Typography variant="body2" color="text.secondary">No announcements yet.</Typography>}
+              {notices.map((n) => (
+                <Box key={n.id} sx={{ mb: 1.5 }}>
+                  <Typography fontWeight="bold">{n.id > seen && <Chip size="small" color="primary" label="NEW" sx={{ mr: 1 }} />}{n.title}</Typography>
+                  <Typography variant="body2">{n.message}</Typography>
+                  <Typography variant="caption" color="text.secondary">{formatDate(n.created_at)}</Typography>
+                </Box>
+              ))}
+            </CardContent>
+          </Card>
           {children.length === 0 && !error && <Alert severity="info">No children are linked to your login yet. Please ask the institute office.</Alert>}
           {children.map((c) => {
             const a = c.attendance_30d;
