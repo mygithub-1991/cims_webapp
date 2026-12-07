@@ -5,6 +5,7 @@ import { useColorMode } from '../../contexts/ColorModeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAcademicYear } from '../../contexts/AcademicYearContext';
 import { formatRole } from '../../utils/formatters';
+import { UserRole } from '../../types';
 
 interface HeaderProps {
   onMenuClick?: () => void;
@@ -34,7 +35,7 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
         <Typography variant="h6" noWrap component="div" sx={{ display: { xs: 'none', sm: 'block' } }}>
           Coaching Institute Management System
         </Typography>
-        {years.length > 0 && (
+        {years.length > 0 && user?.role !== UserRole.PARENT && (
           <FormControl size="small" sx={{ minWidth: 150 }}>
             <InputLabel id="academic-year-label">Academic Year</InputLabel>
             <Select
