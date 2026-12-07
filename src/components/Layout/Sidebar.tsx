@@ -29,6 +29,7 @@ import {
   AccountBalance,
   ContactPhone,
   LocalOffer,
+  MoneyOff,
 } from '@mui/icons-material';
 import { useAuth } from '../../contexts/AuthContext';
 import { UserRole } from '../../types';
@@ -49,6 +50,7 @@ const menuItems: MenuItem[] = [
   { id: 'teachers', label: 'Teachers', icon: <School />, path: '/teachers', roles: [UserRole.ADMIN] },
   { id: 'batches', label: 'Batches', icon: <Group />, path: '/batches' },
   { id: 'schools', label: 'Schools', icon: <AccountBalance />, path: '/schools', roles: [UserRole.ADMIN] },
+  { id: 'pending-fees', label: 'Pending Fees', icon: <MoneyOff />, path: '/pending-fees' },
   { id: 'enquiries', label: 'Enquiries', icon: <ContactPhone />, path: '/enquiries' },
   { id: 'offers', label: 'Offers', icon: <LocalOffer />, path: '/offers', roles: [UserRole.ADMIN] },
   { id: 'attendance', label: 'Attendance', icon: <CheckCircle />, path: '/attendance' },
