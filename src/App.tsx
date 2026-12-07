@@ -19,6 +19,7 @@ import OffersPage from './pages/OffersPage';
 import EnquiriesPage from './pages/EnquiriesPage';
 import PendingFeesPage from './pages/PendingFeesPage';
 import AbsenteesPage from './pages/AbsenteesPage';
+import ParentUpdatesPage from './pages/ParentUpdatesPage';
 import { UserRole } from './types';
 
 function App() {
@@ -128,6 +129,15 @@ function App() {
               element={
                 <PrivateRoute requiredRoles={[UserRole.ADMIN]}>
                   <OffersPage />
+                </PrivateRoute>
+              }
+            />
+
+            <Route
+              path="/parent-updates"
+              element={
+                <PrivateRoute>
+                  <ParentUpdatesPage />
                 </PrivateRoute>
               }
             />
