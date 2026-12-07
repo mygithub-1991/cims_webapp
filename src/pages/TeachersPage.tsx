@@ -240,7 +240,6 @@ const TeachersPage: React.FC = () => {
                   )}
                 </TableCell>
                 <TableCell>{teacher.contact_number || '-'}</TableCell>
-                <TableCell>{teacher.subject || '-'}</TableCell>
                 <TableCell>
                   {teacher.salary ? formatCurrency(teacher.salary) : '-'}
                 </TableCell>
