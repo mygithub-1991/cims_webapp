@@ -1,12 +1,13 @@
 // Selected academic year, shared by React (context) and the axios layer (plain module).
+// sessionStorage: a new tab / browser start opens on the current year
 const KEY = 'cims_academic_year';
 
 export function getSelectedYear(): string | null {
-  return localStorage.getItem(KEY);
+  return sessionStorage.getItem(KEY);
 }
 
 export function setSelectedYear(label: string): void {
-  localStorage.setItem(KEY, label);
+  sessionStorage.setItem(KEY, label);
 }
 
 // Endpoints whose data belongs to a single academic year. Schools and teachers are shared masters.

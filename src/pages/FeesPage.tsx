@@ -26,12 +26,14 @@ import { Add, Edit, Delete, Refresh, Visibility, DeleteForever } from '@mui/icon
 import MainLayout from '../components/Layout/MainLayout';
 import { feeService } from '../services/feeService';
 import { studentService } from '../services/studentService';
+import { useAcademicYear } from '../contexts/AcademicYearContext';
 import { FeeRecord, Student } from '../types';
 import { formatDate } from '../utils/dateUtils';
 import { formatCurrency } from '../utils/formatters';
 import ListSummary from '../components/ListSummary';
 
 const FeesPage: React.FC = () => {
+  const { selected: selectedYear } = useAcademicYear();
   const [fees, setFees] = useState<FeeRecord[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
@@ -297,7 +299,7 @@ const FeesPage: React.FC = () => {
 
       {/* Add/Edit Dialog */}
       <Dialog open={dialogOpen} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
-        <DialogTitle>{editingFee ? 'Edit Fee Record' : 'Collect Fee'}</DialogTitle>
+        <DialogTitle>{editingFee ? 'Edit Fee Record' : 'Collect Fee'} {selectedYear ? `(${selectedYear})` : ''}</DialogTitle>
         <DialogContent>
           <Autocomplete
             options={students}

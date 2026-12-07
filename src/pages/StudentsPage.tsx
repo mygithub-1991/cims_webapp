@@ -110,6 +110,10 @@ const StudentsPage: React.FC = () => {
   const loadTargetBatches = async (year: string) => {
     const list = await batchService.getAll({ academic_year: year, limit: 200 } as any);
     setTargetBatches(list);
+    // pre-select the student's own batch (same name) so no batch is picked at random
+    const own = batches.find((b) => b.id === promoting?.batch_id);
+    const match = list.find((b) => b.name === own?.name);
+    setPromoteForm((f) => ({ ...f, batch_id: match ? String(match.id) : '' }));
     return list;
   };
 
@@ -609,7 +613,7 @@ const StudentsPage: React.FC = () => {
               <MenuItem key={b.id} value={b.id.toString()}>{b.name}{b.time ? ` (${b.time})` : ''}</MenuItem>
             ))}
           </TextField>
-          {targetBatches.length === 0 && (
+          {!targetBatches.some((b) => b.name === batches.find((x) => x.id === promoting?.batch_id)?.name) && (
             <Button size="small" onClick={handleCopyBatches} sx={{ mb: 1 }}>
               Create this student's batch in {promoteForm.to_year}
             </Button>
