@@ -10,6 +10,7 @@ import { studentService } from '../services/studentService';
 import { batchService } from '../services/batchService';
 import { Student, Batch } from '../types';
 import { formatCurrency } from '../utils/formatters';
+import { waUrl } from '../utils/whatsapp';
 import { useAcademicYear } from '../contexts/AcademicYearContext';
 
 /** Students with fees still due (selected year). Reminder opens WhatsApp with a ready message. */
@@ -47,10 +48,8 @@ const PendingFeesPage: React.FC = () => {
   }, [students, q, batchId]);
 
   const remind = (s: Student) => {
-    const phone = (s.parent_contact || s.contact_number || '').replace(/\D/g, '');
-    if (!phone) return;
-    const msg = `Dear Parent, this is a reminder from P4 Mindset Tutorials. Fees pending for ${s.name} (${s.roll_number}) for ${year || 'this year'}: ${formatCurrency(due(s))}. Kindly pay at the earliest. Thank you.`;
-    window.open(`https://wa.me/${phone.length === 10 ? '91' + phone : phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    const url = waUrl(s.parent_contact || s.contact_number, `Dear Parent, this is a reminder from P4 Mindset Tutorials. Fees pending for ${s.name} (${s.roll_number}) for ${year || 'this year'}: ${formatCurrency(due(s))}. Kindly pay at the earliest. Thank you.`);
+    if (url) window.open(url, '_blank', 'noopener');
   };
 
   return (

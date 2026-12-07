@@ -10,6 +10,8 @@ import { studentService } from '../services/studentService';
 import { attendanceService } from '../services/attendanceService';
 import { Student } from '../types';
 import { formatDate } from '../utils/dateUtils';
+import { waUrl } from '../utils/whatsapp';
+import { absenceStreak } from '../utils/absence';
 import { useAcademicYear } from '../contexts/AcademicYearContext';
 
 const DAYS = 30;       // look-back window
@@ -41,10 +43,8 @@ const AbsenteesPage: React.FC = () => {
       perStudent.forEach((recs, id) => {
         const s = byId.get(id);
         if (!s) return;
-        recs.sort((a, b) => b.date - a.date);
-        let n = 0;
-        while (n < recs.length && !recs[n].is_present) n++;
-        if (n >= MIN_STREAK) out.push({ s, streak: n, since: recs[n - 1].date });
+        const { streak, since } = absenceStreak(recs);
+        if (streak >= MIN_STREAK) out.push({ s, streak, since });
       });
       setRows(out.sort((a, b) => b.streak - a.streak));
     } catch { setError('Could not load attendance'); }
@@ -58,10 +58,8 @@ const AbsenteesPage: React.FC = () => {
   }, [rows, q]);
 
   const remind = (r: Row) => {
-    const phone = (r.s.parent_contact || r.s.contact_number || '').replace(/\D/g, '');
-    if (!phone) return;
-    const msg = `Dear Parent, ${r.s.name} (${r.s.roll_number}) has been absent for the last ${r.streak} classes at P4 Mindset Tutorials. Please let us know if everything is fine. Thank you.`;
-    window.open(`https://wa.me/${phone.length === 10 ? '91' + phone : phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    const url = waUrl(r.s.parent_contact || r.s.contact_number, `Dear Parent, ${r.s.name} (${r.s.roll_number}) has been absent for the last ${r.streak} classes at P4 Mindset Tutorials. Please let us know if everything is fine. Thank you.`);
+    if (url) window.open(url, '_blank', 'noopener');
   };
 
   return (

@@ -10,6 +10,7 @@ import { studentService } from '../services/studentService';
 import { attendanceService } from '../services/attendanceService';
 import { Student } from '../types';
 import { formatCurrency } from '../utils/formatters';
+import { waUrl } from '../utils/whatsapp';
 import { useAcademicYear } from '../contexts/AcademicYearContext';
 
 const DAYS = 30;
@@ -54,12 +55,11 @@ const ParentUpdatesPage: React.FC = () => {
   const due = (r: Row) => Math.max(0, r.s.total_fees - r.s.paid_fees);
 
   const send = (r: Row) => {
-    const phone = (r.s.parent_contact || r.s.contact_number || '').replace(/\D/g, '');
-    if (!phone) return;
     const att = r.total ? `${r.present} of ${r.total} classes (${pct(r)}%)` : 'not recorded';
     const fees = due(r) > 0 ? `${formatCurrency(due(r))} pending of ${formatCurrency(r.s.total_fees)}` : 'fully paid';
     const msg = `Dear Parent, monthly update for ${r.s.name} (${r.s.roll_number}) from P4 Mindset Tutorials.\nAttendance, last ${DAYS} days: ${att}.\nFees ${year || ''}: ${fees}.\nThank you.`;
-    window.open(`https://wa.me/${phone.length === 10 ? '91' + phone : phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    const url = waUrl(r.s.parent_contact || r.s.contact_number, msg);
+    if (url) window.open(url, '_blank', 'noopener');
   };
 
   return (
