@@ -16,8 +16,10 @@ import {
   TrendingUp,
   CheckCircle,
   Warning,
+  ContactPhone,
 } from '@mui/icons-material';
 import { studentService } from '../services/studentService';
+import { enquiryService } from '../services/enquiryService';
 import { teacherService } from '../services/teacherService';
 import { batchService } from '../services/batchService';
 import { feeService } from '../services/feeService';
@@ -51,6 +53,7 @@ const DashboardPage: React.FC = () => {
     pendingFees: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [followUpsDue, setFollowUpsDue] = useState(0);
   const [expenseList, setExpenseList] = useState<Expense[]>([]);
   const { selected: academicYear } = useAcademicYear();
 
@@ -78,6 +81,8 @@ const DashboardPage: React.FC = () => {
         0
       );
 
+      // optional: a failed enquiry call must not blank the dashboard
+      enquiryService.getAll({ academic_year: academicYear || undefined, due: true }).then((r) => setFollowUpsDue(r.length)).catch(() => setFollowUpsDue(0));
       setExpenseList(expenses);
       setStats({
         totalStudents: students.length,
@@ -227,6 +232,10 @@ const DashboardPage: React.FC = () => {
             format="currency"
           />
         </Box>
+      </Box>
+
+      <Box sx={{ mb: 3, maxWidth: 320, cursor: 'pointer' }} onClick={() => navigate('/enquiries')}>
+        <StatCard title="Enquiry follow-ups due" value={followUpsDue} icon={<ContactPhone sx={{ color: 'white' }} />} color={followUpsDue > 0 ? '#d32f2f' : '#2e7d32'} />
       </Box>
 
       {/* Expense Analyzer */}

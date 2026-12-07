@@ -48,6 +48,13 @@ const EnquiriesPage: React.FC = () => {
   // status chips filter on the client so the funnel counts stay visible
   const shown = status ? list.filter((e) => e.status === status) : list;
   const counts = ENQUIRY_STATUSES.map((s) => [s, list.filter((e) => e.status === s).length] as const);
+  // funnel by source: which channel actually brings admissions
+  const bySource = Object.entries(list.reduce((m, e) => {
+    const k = e.source || 'Unknown';
+    m[k] = m[k] || { n: 0, won: 0 };
+    m[k].n++; if (e.status === 'converted') m[k].won++;
+    return m;
+  }, {} as Record<string, { n: number; won: number }>)).sort((a, b) => b[1].n - a[1].n);
   const offerName = (id?: number) => (id ? offers.find((o) => o.id === id)?.name || `#${id}` : '');
 
   const openForm = (e?: Enquiry) => {
@@ -126,6 +133,18 @@ const EnquiriesPage: React.FC = () => {
       <Box sx={{ display: 'flex', gap: 2, mb: 2, flexWrap: 'wrap', alignItems: 'center' }}>
         <FormControlLabel control={<Checkbox checked={due} onChange={(e) => setDue(e.target.checked)} />} label="Follow-ups due" />
       </Box>
+      {bySource.length > 0 && (
+        <TableContainer component={Paper} sx={{ mb: 2 }}>
+          <Table size="small">
+            <TableHead><TableRow><TableCell>Source</TableCell><TableCell align="right">Enquiries</TableCell><TableCell align="right">Admitted</TableCell><TableCell align="right">Conversion</TableCell></TableRow></TableHead>
+            <TableBody>
+              {bySource.map(([s, v]) => (
+                <TableRow key={s}><TableCell>{s}</TableCell><TableCell align="right">{v.n}</TableCell><TableCell align="right">{v.won}</TableCell><TableCell align="right">{Math.round((v.won / v.n) * 100)}%</TableCell></TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      )}
       {error && !formOpen && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <TableContainer component={Paper}>
         <Table size="small">
