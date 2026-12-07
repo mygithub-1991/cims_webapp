@@ -66,12 +66,14 @@ const DashboardPage: React.FC = () => {
     try {
       setLoading(true);
 
+      // a role without access to one module (403) still gets the rest of the dashboard
+      const orEmpty = <T,>(p: Promise<T[]>): Promise<T[]> => p.catch(() => [] as T[]);
       const [students, teachers, batches, fees, expenses] = await Promise.all([
-        studentService.getAll({ limit: ALL } as any),
-        teacherService.getAll({ limit: ALL } as any),
-        batchService.getAll({ limit: ALL } as any),
-        feeService.getAll({ limit: ALL }),
-        expenseService.getAll({ limit: ALL } as any),
+        orEmpty(studentService.getAll({ limit: ALL } as any)),
+        orEmpty(teacherService.getAll({ limit: ALL } as any)),
+        orEmpty(batchService.getAll({ limit: ALL } as any)),
+        orEmpty(feeService.getAll({ limit: ALL })),
+        orEmpty(expenseService.getAll({ limit: ALL } as any)),
       ]);
 
       const totalRevenue = fees.reduce((sum, fee) => sum + fee.amount_paid, 0);

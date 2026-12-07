@@ -38,6 +38,7 @@ import { formatCurrency } from '../utils/formatters';
 import ListSummary from '../components/ListSummary';
 
 const StudentsPage: React.FC = () => {
+  const canWrite = useAuth().can('students', true);
   const { years, selected: selectedYear, setSelected: selectYear } = useAcademicYear();
   const location = useLocation();
   const navigate = useNavigate();
@@ -386,13 +387,13 @@ const StudentsPage: React.FC = () => {
           >
             Refresh
           </Button>
-          <Button
+          {canWrite && <Button
             variant="contained"
             startIcon={<Add />}
             onClick={() => handleOpenDialog()}
           >
             Add Student
-          </Button>
+          </Button>}
         </Box>
       </Box>
 
@@ -487,17 +488,17 @@ const StudentsPage: React.FC = () => {
                   >
                     <Visibility />
                   </IconButton>
-                  {isAdmin && student.cancelled_at && (
+                  {isAdmin && canWrite && student.cancelled_at && (
                     <IconButton size="small" onClick={() => handleReinstate(student)} title="Reinstate admission">
                       <Undo />
                     </IconButton>
                   )}
-                  {isAdmin && !student.cancelled_at && (
+                  {isAdmin && canWrite && !student.cancelled_at && (
                     <IconButton size="small" onClick={() => handleOpenCancel(student)} title="Cancel admission" color="warning">
                       <Block />
                     </IconButton>
                   )}
-                  <IconButton
+                  {canWrite && <IconButton
                     size="small"
                     disabled={!!student.cancelled_at}
                     onClick={() => handleOpenPromote(student)}
@@ -505,30 +506,30 @@ const StudentsPage: React.FC = () => {
                     color="primary"
                   >
                     <TrendingUp />
-                  </IconButton>
-                  <IconButton
+                  </IconButton>}
+                  {canWrite && <IconButton
                     size="small"
                     onClick={() => handleOpenDialog(student)}
                     title="Edit"
                   >
                     <Edit />
-                  </IconButton>
-                  <IconButton
+                  </IconButton>}
+                  {canWrite && <IconButton
                     size="small"
                     onClick={() => handleOpenDeleteDialog(student, 'soft')}
                     title="Soft Delete"
                     color="warning"
                   >
                     <Delete />
-                  </IconButton>
-                  <IconButton
+                  </IconButton>}
+                  {canWrite && <IconButton
                     size="small"
                     onClick={() => handleOpenDeleteDialog(student, 'hard')}
                     title="Permanent Delete"
                     color="error"
                   >
                     <DeleteForever />
-                  </IconButton>
+                  </IconButton>}
                 </TableCell>
               </TableRow>
             ))}

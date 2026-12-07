@@ -23,6 +23,7 @@ import {
 } from '@mui/material';
 import { Add, Edit, Delete, Refresh, Visibility, DeleteForever } from '@mui/icons-material';
 import MainLayout from '../components/Layout/MainLayout';
+import { useAuth } from '../contexts/AuthContext';
 import { batchService } from '../services/batchService';
 import { teacherService } from '../services/teacherService';
 import { Batch, Teacher } from '../types';
@@ -30,6 +31,8 @@ import { formatDate } from '../utils/dateUtils';
 import ListSummary from '../components/ListSummary';
 
 const BatchesPage: React.FC = () => {
+  const { can } = useAuth();
+  const canWrite = can('batches', true);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [loading, setLoading] = useState(true);
@@ -207,13 +210,13 @@ const BatchesPage: React.FC = () => {
           >
             Refresh
           </Button>
-          <Button
+          {canWrite && <Button
             variant="contained"
             startIcon={<Add />}
             onClick={() => handleOpenDialog()}
           >
             Add Batch
-          </Button>
+          </Button>}
         </Box>
       </Box>
 
@@ -252,15 +255,15 @@ const BatchesPage: React.FC = () => {
                   <IconButton size="small" onClick={() => handleOpenViewDialog(batch)} title="View Details">
                     <Visibility />
                   </IconButton>
-                  <IconButton size="small" onClick={() => handleOpenDialog(batch)} title="Edit">
+                  {canWrite && <IconButton size="small" onClick={() => handleOpenDialog(batch)} title="Edit">
                     <Edit />
-                  </IconButton>
-                  <IconButton size="small" onClick={() => handleOpenDeleteDialog(batch, 'soft')} title="Soft Delete" color="warning">
+                  </IconButton>}
+                  {canWrite && <IconButton size="small" onClick={() => handleOpenDeleteDialog(batch, 'soft')} title="Soft Delete" color="warning">
                     <Delete />
-                  </IconButton>
-                  <IconButton size="small" onClick={() => handleOpenDeleteDialog(batch, 'hard')} title="Permanent Delete" color="error">
+                  </IconButton>}
+                  {canWrite && <IconButton size="small" onClick={() => handleOpenDeleteDialog(batch, 'hard')} title="Permanent Delete" color="error">
                     <DeleteForever />
-                  </IconButton>
+                  </IconButton>}
                 </TableCell>
               </TableRow>
             ))}

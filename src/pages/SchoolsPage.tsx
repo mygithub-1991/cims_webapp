@@ -22,12 +22,15 @@ import {
 } from '@mui/material';
 import { Add, Edit, Delete, Refresh, Visibility, DeleteForever } from '@mui/icons-material';
 import MainLayout from '../components/Layout/MainLayout';
+import { useAuth } from '../contexts/AuthContext';
 import { schoolService } from '../services/schoolService';
 import { School } from '../types';
 import { formatDate } from '../utils/dateUtils';
 import ListSummary from '../components/ListSummary';
 
 const SchoolsPage: React.FC = () => {
+  const { can } = useAuth();
+  const canWrite = can('schools', true);
   const [schools, setSchools] = useState<School[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -176,13 +179,13 @@ const SchoolsPage: React.FC = () => {
           >
             Refresh
           </Button>
-          <Button
+          {canWrite && <Button
             variant="contained"
             startIcon={<Add />}
             onClick={() => handleOpenDialog()}
           >
             Add School
-          </Button>
+          </Button>}
         </Box>
       </Box>
 
@@ -229,21 +232,21 @@ const SchoolsPage: React.FC = () => {
                   >
                     <Visibility />
                   </IconButton>
-                  <IconButton
+                  {canWrite && <IconButton
                     size="small"
                     onClick={() => handleOpenDialog(school)}
                     title="Edit"
                   >
                     <Edit />
-                  </IconButton>
-                  <IconButton
+                  </IconButton>}
+                  {canWrite && <IconButton
                     size="small"
                     onClick={() => handleOpenDeleteDialog(school, 'soft')}
                     title="Soft Delete"
                     color="warning"
                   >
                     <Delete />
-                  </IconButton>
+                  </IconButton>}
                   <IconButton
                     size="small"
                     onClick={() => handleOpenDeleteDialog(school, 'hard')}

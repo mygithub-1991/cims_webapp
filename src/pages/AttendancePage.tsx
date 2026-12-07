@@ -22,6 +22,7 @@ import {
 } from '@mui/material';
 import { Save, Refresh } from '@mui/icons-material';
 import MainLayout from '../components/Layout/MainLayout';
+import { useAuth } from '../contexts/AuthContext';
 import { attendanceService } from '../services/attendanceService';
 import { studentService } from '../services/studentService';
 import { batchService } from '../services/batchService';
@@ -30,6 +31,8 @@ import { getStartOfDay } from '../utils/dateUtils';
 import ListSummary from '../components/ListSummary';
 
 const AttendancePage: React.FC = () => {
+  const { can } = useAuth();
+  const canWrite = can('attendance', true);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(false);
@@ -337,7 +340,7 @@ const AttendancePage: React.FC = () => {
           </TableContainer>
 
           <Box sx={{ mt: 3, display: 'flex', justifyContent: 'flex-end' }}>
-            <Button
+            {canWrite && <Button
               variant="contained"
               size="large"
               startIcon={<Save />}
@@ -345,7 +348,7 @@ const AttendancePage: React.FC = () => {
               disabled={loading}
             >
               Save Attendance
-            </Button>
+            </Button>}
           </Box>
         </>
       ) : (

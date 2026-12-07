@@ -18,6 +18,7 @@ import SchoolsPage from './pages/SchoolsPage';
 import OffersPage from './pages/OffersPage';
 import EnquiriesPage from './pages/EnquiriesPage';
 import PendingFeesPage from './pages/PendingFeesPage';
+import ParentPortalPage from './pages/ParentPortalPage';
 import AbsenteesPage from './pages/AbsenteesPage';
 import ParentUpdatesPage from './pages/ParentUpdatesPage';
 import { UserRole } from './types';
@@ -46,7 +47,7 @@ function App() {
             <Route
               path="/students"
               element={
-                <PrivateRoute>
+                <PrivateRoute module="students">
                   <StudentsPage />
                 </PrivateRoute>
               }
@@ -55,7 +56,7 @@ function App() {
             <Route
               path="/teachers"
               element={
-                <PrivateRoute requiredRoles={[UserRole.ADMIN]}>
+                <PrivateRoute module="teachers">
                   <TeachersPage />
                 </PrivateRoute>
               }
@@ -64,7 +65,7 @@ function App() {
             <Route
               path="/batches"
               element={
-                <PrivateRoute>
+                <PrivateRoute module="batches">
                   <BatchesPage />
                 </PrivateRoute>
               }
@@ -73,7 +74,7 @@ function App() {
             <Route
               path="/attendance"
               element={
-                <PrivateRoute>
+                <PrivateRoute module="attendance">
                   <AttendancePage />
                 </PrivateRoute>
               }
@@ -82,7 +83,7 @@ function App() {
             <Route
               path="/fees"
               element={
-                <PrivateRoute>
+                <PrivateRoute module="fee_records">
                   <FeesPage />
                 </PrivateRoute>
               }
@@ -91,7 +92,7 @@ function App() {
             <Route
               path="/expenses"
               element={
-                <PrivateRoute requiredRoles={[UserRole.ADMIN, UserRole.ACCOUNTANT]}>
+                <PrivateRoute module="expenses">
                   <ExpensesPage />
                 </PrivateRoute>
               }
@@ -100,7 +101,7 @@ function App() {
             <Route
               path="/reports"
               element={
-                <PrivateRoute>
+                <PrivateRoute module="reports">
                   <ReportsPage />
                 </PrivateRoute>
               }
@@ -109,7 +110,7 @@ function App() {
             <Route
               path="/users"
               element={
-                <PrivateRoute requiredRoles={[UserRole.ADMIN]}>
+                <PrivateRoute module="users">
                   <UsersPage />
                 </PrivateRoute>
               }
@@ -118,7 +119,7 @@ function App() {
             <Route
               path="/schools"
               element={
-                <PrivateRoute requiredRoles={[UserRole.ADMIN]}>
+                <PrivateRoute module="schools">
                   <SchoolsPage />
                 </PrivateRoute>
               }
@@ -127,7 +128,7 @@ function App() {
             <Route
               path="/offers"
               element={
-                <PrivateRoute requiredRoles={[UserRole.ADMIN]}>
+                <PrivateRoute module="offers" write>
                   <OffersPage />
                 </PrivateRoute>
               }
@@ -136,7 +137,7 @@ function App() {
             <Route
               path="/parent-updates"
               element={
-                <PrivateRoute>
+                <PrivateRoute module="fee_records">
                   <ParentUpdatesPage />
                 </PrivateRoute>
               }
@@ -145,7 +146,7 @@ function App() {
             <Route
               path="/absentees"
               element={
-                <PrivateRoute>
+                <PrivateRoute module="attendance">
                   <AbsenteesPage />
                 </PrivateRoute>
               }
@@ -154,7 +155,7 @@ function App() {
             <Route
               path="/pending-fees"
               element={
-                <PrivateRoute>
+                <PrivateRoute module="fee_records">
                   <PendingFeesPage />
                 </PrivateRoute>
               }
@@ -163,13 +164,15 @@ function App() {
             <Route
               path="/enquiries"
               element={
-                <PrivateRoute>
+                <PrivateRoute module="enquiries">
                   <EnquiriesPage />
                 </PrivateRoute>
               }
             />
 
             {/* Default Route */}
+            <Route path="/my-children" element={<PrivateRoute parentOnly><ParentPortalPage /></PrivateRoute>} />
+
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
             {/* 404 */}

@@ -23,6 +23,11 @@ export const authService = {
     window.location.href = '/login';
   },
 
+  // module -> '' | 'r' | 'rw' for the signed-in user (single source of truth is the backend)
+  getPermissions: async (): Promise<{ role: string; modules: Record<string, string> }> => {
+    return await api.get('/auth/permissions');
+  },
+
   // Get current user
   getCurrentUser: async (): Promise<User> => {
     return await api.get<User>(API_ENDPOINTS.ME);

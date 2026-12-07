@@ -5,10 +5,12 @@ import { authService } from '../services/authService';
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (username: string, password: string) => Promise<void>;
+  login: (username: string, password: string) => Promise<string>;
   logout: () => void;
   isAuthenticated: boolean;
   hasRole: (roles: UserRole[]) => boolean;
+  /** can('fee_records') = may read; can('fee_records', true) = may change. Admin always true. */
+  can: (module: string, write?: boolean) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -16,6 +18,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [modules, setModules] = useState<Record<string, string>>({});
 
   useEffect(() => {
     // Check if user is logged in on mount
@@ -24,6 +27,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         const storedUser = authService.getStoredUser();
         if (storedUser) {
           setUser(storedUser);
+          try { setModules((await authService.getPermissions()).modules); } catch { setModules({}); }
         }
       }
       setLoading(false);
@@ -35,6 +39,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const login = async (username: string, password: string) => {
     const response = await authService.login({ username, password });
     setUser(response.user);
+    try { setModules((await authService.getPermissions()).modules); } catch { setModules({}); }
+    return response.user.role;
   };
 
   const logout = () => {
@@ -47,6 +53,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return roles.includes(user.role);
   };
 
+  const can = (module: string, write = false): boolean => {
+    if (!user) return false;
+    if (user.role === UserRole.ADMIN) return true;
+    const level = modules[module] || '';
+    return write ? level === 'rw' : level !== '';
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -56,6 +69,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         logout,
         isAuthenticated: !!user,
         hasRole,
+        can,
       }}
     >
       {children}

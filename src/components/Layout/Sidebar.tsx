@@ -43,26 +43,29 @@ interface MenuItem {
   label: string;
   icon: React.ReactElement;
   path: string;
-  roles?: UserRole[];
+  module?: string;   // backend module; hidden when the user cannot read it
+  write?: boolean;
+  parentOnly?: boolean;
 }
 
 const menuItems: MenuItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: <Dashboard />, path: '/dashboard' },
-  { id: 'students', label: 'Students', icon: <People />, path: '/students' },
-  { id: 'teachers', label: 'Teachers', icon: <School />, path: '/teachers', roles: [UserRole.ADMIN] },
-  { id: 'batches', label: 'Batches', icon: <Group />, path: '/batches' },
-  { id: 'schools', label: 'Schools', icon: <AccountBalance />, path: '/schools', roles: [UserRole.ADMIN] },
-  { id: 'parent-updates', label: 'Parent Updates', icon: <Campaign />, path: '/parent-updates' },
-  { id: 'absentees', label: 'Absentees', icon: <EventBusy />, path: '/absentees' },
-  { id: 'pending-fees', label: 'Pending Fees', icon: <MoneyOff />, path: '/pending-fees' },
-  { id: 'enquiries', label: 'Enquiries', icon: <ContactPhone />, path: '/enquiries' },
-  { id: 'offers', label: 'Offers', icon: <LocalOffer />, path: '/offers', roles: [UserRole.ADMIN] },
-  { id: 'attendance', label: 'Attendance', icon: <CheckCircle />, path: '/attendance' },
-  { id: 'fees', label: 'Fees', icon: <AttachMoney />, path: '/fees' },
-  { id: 'expenses', label: 'Expenses', icon: <Receipt />, path: '/expenses', roles: [UserRole.ADMIN, UserRole.ACCOUNTANT] },
-  { id: 'reports', label: 'Reports', icon: <Assessment />, path: '/reports' },
-  { id: 'recovery', label: 'Recovery', icon: <RestoreFromTrash />, path: '/recovery', roles: [UserRole.ADMIN] },
-  { id: 'users', label: 'User Management', icon: <ManageAccounts />, path: '/users', roles: [UserRole.ADMIN] },
+  { id: 'my-children', label: 'My Children', icon: <People />, path: '/my-children', parentOnly: true },
+  { id: 'students', label: 'Students', icon: <People />, path: '/students', module: 'students' },
+  { id: 'teachers', label: 'Teachers', icon: <School />, path: '/teachers', module: 'teachers' },
+  { id: 'batches', label: 'Batches', icon: <Group />, path: '/batches', module: 'batches' },
+  { id: 'schools', label: 'Schools', icon: <AccountBalance />, path: '/schools', module: 'schools' },
+  { id: 'parent-updates', label: 'Parent Updates', icon: <Campaign />, path: '/parent-updates', module: 'fee_records' },
+  { id: 'absentees', label: 'Absentees', icon: <EventBusy />, path: '/absentees', module: 'attendance' },
+  { id: 'pending-fees', label: 'Pending Fees', icon: <MoneyOff />, path: '/pending-fees', module: 'fee_records' },
+  { id: 'enquiries', label: 'Enquiries', icon: <ContactPhone />, path: '/enquiries', module: 'enquiries' },
+  { id: 'offers', label: 'Offers', icon: <LocalOffer />, path: '/offers', module: 'offers', write: true },
+  { id: 'attendance', label: 'Attendance', icon: <CheckCircle />, path: '/attendance', module: 'attendance' },
+  { id: 'fees', label: 'Fees', icon: <AttachMoney />, path: '/fees', module: 'fee_records' },
+  { id: 'expenses', label: 'Expenses', icon: <Receipt />, path: '/expenses', module: 'expenses' },
+  { id: 'reports', label: 'Reports', icon: <Assessment />, path: '/reports', module: 'reports' },
+  { id: 'recovery', label: 'Recovery', icon: <RestoreFromTrash />, path: '/recovery', module: 'recovery' },
+  { id: 'users', label: 'User Management', icon: <ManageAccounts />, path: '/users', module: 'users' },
 ];
 
 interface SidebarProps {
@@ -75,7 +78,7 @@ const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onClose }) => {
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout, hasRole } = useAuth();
+  const { user, logout, can } = useAuth();
 
   const handleNavigation = (path: string) => {
     navigate(path);
@@ -83,9 +86,11 @@ const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onClose }) => {
   };
 
   // Filter menu items based on user role
+  const isParent = user?.role === UserRole.PARENT;
   const filteredMenuItems = menuItems.filter((item) => {
-    if (!item.roles) return true;
-    return hasRole(item.roles);
+    if (isParent) return !!item.parentOnly;
+    if (item.parentOnly) return false;
+    return !item.module || can(item.module, item.write);
   });
 
   return (

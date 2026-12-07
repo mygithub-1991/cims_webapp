@@ -26,6 +26,7 @@ import { Add, Edit, Delete, Refresh, Visibility, DeleteForever } from '@mui/icon
 import MainLayout from '../components/Layout/MainLayout';
 import { feeService } from '../services/feeService';
 import { studentService } from '../services/studentService';
+import { useAuth } from '../contexts/AuthContext';
 import { useAcademicYear } from '../contexts/AcademicYearContext';
 import { FeeRecord, Student } from '../types';
 import { formatDate } from '../utils/dateUtils';
@@ -33,6 +34,8 @@ import { formatCurrency } from '../utils/formatters';
 import ListSummary from '../components/ListSummary';
 
 const FeesPage: React.FC = () => {
+  const { can } = useAuth();
+  const canWrite = can('fee_records', true);
   const { selected: selectedYear } = useAcademicYear();
   const [fees, setFees] = useState<FeeRecord[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
@@ -215,13 +218,13 @@ const FeesPage: React.FC = () => {
           >
             Refresh
           </Button>
-          <Button
+          {canWrite && <Button
             variant="contained"
             startIcon={<Add />}
             onClick={() => handleOpenDialog()}
           >
             Collect Fee
-          </Button>
+          </Button>}
         </Box>
       </Box>
 
@@ -281,15 +284,15 @@ const FeesPage: React.FC = () => {
                   <IconButton size="small" onClick={() => handleOpenViewDialog(fee)} title="View Details">
                     <Visibility />
                   </IconButton>
-                  <IconButton size="small" onClick={() => handleOpenDialog(fee)} title="Edit">
+                  {canWrite && <IconButton size="small" onClick={() => handleOpenDialog(fee)} title="Edit">
                     <Edit />
-                  </IconButton>
-                  <IconButton size="small" onClick={() => handleOpenDeleteDialog(fee, 'soft')} title="Soft Delete" color="warning">
+                  </IconButton>}
+                  {canWrite && <IconButton size="small" onClick={() => handleOpenDeleteDialog(fee, 'soft')} title="Soft Delete" color="warning">
                     <Delete />
-                  </IconButton>
-                  <IconButton size="small" onClick={() => handleOpenDeleteDialog(fee, 'hard')} title="Permanent Delete" color="error">
+                  </IconButton>}
+                  {canWrite && <IconButton size="small" onClick={() => handleOpenDeleteDialog(fee, 'hard')} title="Permanent Delete" color="error">
                     <DeleteForever />
-                  </IconButton>
+                  </IconButton>}
                 </TableCell>
               </TableRow>
             ))}
