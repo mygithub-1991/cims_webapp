@@ -3,9 +3,10 @@ import {
   Box, Typography, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, IconButton, Chip,
   Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem, FormControlLabel, Checkbox, Alert, Tooltip,
 } from '@mui/material';
-import { Add, Edit, Delete, PhoneCallback, PersonAdd, ThumbDown } from '@mui/icons-material';
+import { Add, Refresh, Edit, Delete, PhoneCallback, PersonAdd, ThumbDown } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import MainLayout from '../components/Layout/MainLayout';
+import ListSummary from '../components/ListSummary';
 import { useAcademicYear } from '../contexts/AcademicYearContext';
 import { Enquiry, EnquiryStatus, ENQUIRY_STATUSES, enquiryService } from '../services/enquiryService';
 import { Offer, offerService, offerLabel } from '../services/offerService';
@@ -105,15 +106,24 @@ const EnquiriesPage: React.FC = () => {
 
   return (
     <MainLayout>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-        <Typography variant="h4">Enquiries</Typography>
-        <Button variant="contained" startIcon={<Add />} onClick={() => openForm()}>New enquiry</Button>
+      <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Box>
+          <Typography variant="h4" gutterBottom>Enquiries</Typography>
+          <Typography variant="body2" color="text.secondary">Track admission enquiries and follow-ups</Typography>
+        </Box>
+        <Box>
+          <Button variant="outlined" startIcon={<Refresh />} onClick={load} sx={{ mr: 2 }}>Refresh</Button>
+          <Button variant="contained" startIcon={<Add />} onClick={() => openForm()}>New enquiry</Button>
+        </Box>
       </Box>
+      <Box sx={{ mb: 2 }}>
+        <TextField fullWidth size="small" variant="outlined" placeholder="Search by child name or phone..." value={q} onChange={(e) => setQ(e.target.value)} />
+      </Box>
+      <ListSummary noun="enquiries" count={shown.length} filtered={!!q || !!status || due} items={[{ label: 'Follow-ups overdue', value: list.filter((e) => isOpen(e) && !!e.next_followup && e.next_followup < Date.now()).length }]} />
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
         {counts.map(([s, n]) => <Chip key={s} color={COLORS[s]} variant={status === s ? 'filled' : 'outlined'} label={`${s.replace('_', ' ')}: ${n}`} onClick={() => setStatus(status === s ? '' : s)} />)}
       </Box>
       <Box sx={{ display: 'flex', gap: 2, mb: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-        <TextField size="small" label="Search name / phone" value={q} onChange={(e) => setQ(e.target.value)} />
         <FormControlLabel control={<Checkbox checked={due} onChange={(e) => setDue(e.target.checked)} />} label="Follow-ups due" />
       </Box>
       {error && !formOpen && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}

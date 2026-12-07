@@ -3,8 +3,9 @@ import {
   Box, Typography, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, IconButton,
   Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem, Chip, FormControlLabel, Switch, Alert,
 } from '@mui/material';
-import { Add, Edit, Delete } from '@mui/icons-material';
+import { Add, Refresh, Edit, Delete } from '@mui/icons-material';
 import MainLayout from '../components/Layout/MainLayout';
+import ListSummary from '../components/ListSummary';
 import { Offer, offerService } from '../services/offerService';
 
 const EMPTY = { name: '', offer_type: 'percent' as Offer['offer_type'], value: '', description: '', is_active: true };
@@ -56,10 +57,17 @@ const OffersPage: React.FC = () => {
 
   return (
     <MainLayout>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-        <Typography variant="h4">Offers</Typography>
-        <Button variant="contained" startIcon={<Add />} onClick={() => openForm()}>Add offer</Button>
+      <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Box>
+          <Typography variant="h4" gutterBottom>Offers</Typography>
+          <Typography variant="body2" color="text.secondary">Discounts and perks that can be linked to enquiries and admissions</Typography>
+        </Box>
+        <Box>
+          <Button variant="outlined" startIcon={<Refresh />} onClick={() => load().catch(() => setError('Could not load offers'))} sx={{ mr: 2 }}>Refresh</Button>
+          <Button variant="contained" startIcon={<Add />} onClick={() => openForm()}>Add offer</Button>
+        </Box>
       </Box>
+      <ListSummary noun="offers" count={offers.length} items={[{ label: 'Active', value: offers.filter((o) => o.is_active).length }]} />
       {error && !open && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <TableContainer component={Paper}>
         <Table size="small">
