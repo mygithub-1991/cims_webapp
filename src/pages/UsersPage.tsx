@@ -96,6 +96,15 @@ const UsersPage: React.FC = () => {
 
   const [notice, setNotice] = useState('');
   const [ann, setAnn] = useState<{ title: string; message: string } | null>(null);
+  const [published, setPublished] = useState<{ id: number; title: string; created_at: number }[]>([]);
+  const openAnn = async () => {
+    setError(''); setAnn({ title: '', message: '' });
+    setPublished(await api.get<{ id: number; title: string; created_at: number }[]>('/parent/announcements').catch(() => []));
+  };
+  const unpublish = async (id: number) => {
+    try { await api.delete(`/parent/announcements/${id}`); setPublished((p) => p.filter((x) => x.id !== id)); }
+    catch (e: any) { setError(err(e, 'Could not delete')); }
+  };
   const publish = async () => {
     if (!ann) return;
     try { await api.post('/parent/announcements', ann); setAnn(null); setNotice('Published - parents see it in their portal and app'); }
@@ -116,7 +125,7 @@ const UsersPage: React.FC = () => {
           <Typography variant="body2" color="text.secondary">Staff and parent logins, and what each role can do</Typography>
         </Box>
         <Box>
-          <Button variant="outlined" startIcon={<Campaign />} onClick={() => { setError(''); setAnn({ title: '', message: '' }); }} sx={{ mr: 2 }}>Announce to parents</Button>
+          <Button variant="outlined" startIcon={<Campaign />} onClick={openAnn} sx={{ mr: 2 }}>Announce to parents</Button>
           <Button variant="outlined" startIcon={<Refresh />} onClick={load} sx={{ mr: 2 }}>Refresh</Button>
           <Button variant="contained" startIcon={<Add />} onClick={() => openForm()}>Add User</Button>
         </Box>
@@ -181,6 +190,13 @@ const UsersPage: React.FC = () => {
           {error && <Alert severity="error" sx={{ mb: 1 }}>{error}</Alert>}
           <TextField fullWidth required autoFocus margin="normal" label="Title" value={ann?.title || ''} onChange={(e) => ann && setAnn({ ...ann, title: e.target.value })} />
           <TextField fullWidth required multiline minRows={3} margin="normal" label="Message" value={ann?.message || ''} onChange={(e) => ann && setAnn({ ...ann, message: e.target.value })} />
+          {published.length > 0 && <Typography variant="subtitle2" sx={{ mt: 2 }}>Already published</Typography>}
+          {published.map((p) => (
+            <Box key={p.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Typography variant="body2">{p.title} · {formatDate(p.created_at)}</Typography>
+              <IconButton size="small" title="Delete" color="error" onClick={() => unpublish(p.id)}><Delete fontSize="small" /></IconButton>
+            </Box>
+          ))}
         </DialogContent>
         <DialogActions><Button onClick={() => setAnn(null)}>Cancel</Button><Button variant="contained" disabled={!ann?.title.trim() || !ann?.message.trim()} onClick={publish}>Publish</Button></DialogActions>
       </Dialog>
